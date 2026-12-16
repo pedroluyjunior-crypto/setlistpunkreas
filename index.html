@@ -1241,6 +1241,7 @@ function blocksToSet(blocks) {
   const out = { venue: '', date: '', set: [], bonus: [] };
   const head = [];
   let inBonus = false, seenRow = false;
+  const cols = [[], [], []];               // layout novo: até 3 colunas lado a lado
   for (const b of blocks) {
     if (b.type === 'p') {
       if (/b[ôo]nus/i.test(b.text) && b.text.length < 30) { inBonus = true; continue; }
@@ -1249,10 +1250,26 @@ function blocksToSet(blocks) {
     }
     const c = b.cells.map(x => x.trim());
     const last = c[c.length - 1];
+    // layout antigo: nº | música | (banda) | tempo
     if (c.length >= 3 && /^\d+\.?$/.test(c[0]) && /^\d{1,2}:\d{2}$/.test(last)) {
       seenRow = true;
       (inBonus ? out.bonus : out.set).push({ name: c[1], artist: c.length >= 4 ? c[2] : '', duration: last });
+      continue;
     }
+    // layout novo: título [SETLIST | LOCAL · DATA]
+    if (!seenRow && c.length === 2 && /^setlist$/i.test(c[0])) { if (c[1]) head.push(c[1]); continue; }
+    // layout novo: grupos [nº | música] separados por uma coluna vazia
+    for (let g = 0; g < 3; g++) {
+      const num = c[g * 3], name = c[g * 3 + 1];
+      if (name === undefined) break;
+      if (/^\d+\.?$/.test(num || '') && name) cols[g].push({ num, name, bonus: false });
+      else if (!num && /^b[ôo]nus$/i.test(name)) cols[g].push({ divider: true });
+    }
+  }
+  for (const it of [].concat(cols[0], cols[1], cols[2])) {
+    if (it.divider) { inBonus = true; seenRow = true; continue; }
+    seenRow = true;
+    (inBonus ? out.bonus : out.set).push({ name: it.name, artist: '', duration: '' });
   }
   if (!out.set.length && !out.bonus.length) return null;
   const info = head.find(t => !/^setlist$/i.test(t));
@@ -1301,7 +1318,7 @@ async function loadSetItems(p, source = '') {
   const place = (item, target) => {
     let song = findSong(item.name, item.artist);
     if (!song) {
-      song = { id: nextId++, name: item.name, artist: item.artist || '—', duration: item.duration, secs: parseSeconds(item.duration) };
+      song = { id: nextId++, name: item.name, artist: item.artist || '—', duration: item.duration || '0:00', secs: parseSeconds(item.duration || '0:00') };
       songs.push(song);
       created.push(item.name);
     }
@@ -2080,73 +2097,195 @@ function copyWhatsApp() {
   });
 }
 
-// ─── EXPORT WORD ─────────────────────────────────────────────────────────────
+// ─── EXPORT WORD (.docx de verdade, 1 página, só nome das músicas) ──────────
+const xmlEsc = t => String(t == null ? '' : t)
+  .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const _crcTable = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(u8) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < u8.length; i++) c = _crcTable[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+// Monta um .zip simples (sem compressão), suficiente para o .docx
+function makeZip(files, mime) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const nameB = enc.encode(f.name);
+    const data = enc.encode(f.text);
+    const crc = crc32(data), size = data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+    lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    parts.push(new Uint8Array(lh.buffer), nameB, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true);
+    ch.setUint16(28, nameB.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), nameB);
+    offset += 30 + nameB.length + size;
+  }
+  const cdSize = central.reduce((t, a) => t + a.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: mime });
+}
+
+// Layout igual ao modelo: título SETLIST + local/data, tabela # / MÚSICA, rodapé.
+// Se não couber numa coluna, quebra em 2 ou 3 colunas para continuar em 1 página.
+function buildSetDocXml(venueRaw, date, setNames, bonusNames, totalSecs) {
+  const PAGE_W = 11906, PAGE_H = 16838, MX = 900, MT = 800, MB = 700;
+  const usableW = PAGE_W - 2 * MX;
+  const items = setNames.map((n, i) => ({ num: `${i + 1}.`, name: n }));
+  if (bonusNames.length) {
+    items.push({ divider: true });
+    bonusNames.forEach((n, i) => items.push({ num: `${i + 1}.`, name: n }));
+  }
+  const plan = () => {
+    const k = Math.min(3, Math.max(1, Math.ceil(items.length / 28)));
+    return { k, per: Math.ceil(items.length / k) };
+  };
+  let { k, per } = plan();
+  const di = items.findIndex(x => x.divider);
+  if (di >= 0 && k > 1 && (di + 1) % per === 0) { // não deixa o BÔNUS sozinho no fim da coluna
+    items.splice(di, 0, { filler: true });
+    ({ k, per } = plan());
+  }
+
+  const rowsH = PAGE_H - MT - MB - 1900;
+  const rowH = Math.min(700, Math.floor(rowsH / per));
+  const GAP = 360;
+  const colW = Math.floor((usableW - (k - 1) * GAP) / k);
+  const maxChars = Math.max(8, ...items.map(x => (x.name || '').length));
+  let fs = Math.round(rowH * 0.054);               // meio-pontos
+  fs = Math.max(16, Math.min(36, fs));
+  const fitFs = nameW => Math.floor((2 * nameW) / (maxChars * 11.8));
+  let numW = Math.round((fs / 2) * 20 * 0.62 * 3.2) + 60;
+  let nameW = colW - numW;
+  if (fitFs(nameW) < fs) {
+    fs = Math.max(14, fitFs(nameW));
+    numW = Math.round((fs / 2) * 20 * 0.62 * 3.2) + 60;
+    nameW = colW - numW;
+  }
+
+  const run = (text, size, extra = '') =>
+    `<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:bCs/>${extra}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/></w:rPr><w:t xml:space="preserve">${xmlEsc(text)}</w:t></w:r>`;
+  const para = (inner, jc = 'left', ppr = '') =>
+    `<w:p><w:pPr>${ppr}<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${jc}"/></w:pPr>${inner}</w:p>`;
+  const cell = (w, inner, borders = '', valign = 'center') =>
+    `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${borders ? `<w:tcBorders>${borders}</w:tcBorders>` : ''}<w:tcMar><w:top w:w="0" w:type="dxa"/><w:left w:w="40" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tcMar><w:vAlign w:val="${valign}"/></w:tcPr>${inner}</w:tc>`;
+  const bdr = (side, sz, color) => `<w:${side} w:val="single" w:sz="${sz}" w:space="0" w:color="${color}"/>`;
+  const trPr = (h, rule = 'atLeast') => `<w:trPr><w:cantSplit/><w:trHeight w:val="${h}" w:hRule="${rule}"/></w:trPr>`;
+  const tblPr = w => `<w:tblPr><w:tblW w:w="${w}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>`;
+
+  // Título
+  const info = [venueRaw, date].filter(Boolean).join(' · ').toUpperCase();
+  const leftW = 4200, rightW = usableW - leftW;
+  const title =
+    `<w:tbl>${tblPr(usableW)}<w:tblGrid><w:gridCol w:w="${leftW}"/><w:gridCol w:w="${rightW}"/></w:tblGrid>` +
+    `<w:tr>${trPr(760, 'exact')}` +
+    cell(leftW, para(run('SETLIST', 60, '<w:spacing w:val="120"/>')), bdr('bottom', 24, '000000'), 'bottom') +
+    cell(rightW, para(run(info, 22, '<w:spacing w:val="20"/>'), 'right'), bdr('bottom', 24, '000000'), 'bottom') +
+    `</w:tr></w:tbl>`;
+
+  // Corpo
+  const grid = [];
+  for (let g = 0; g < k; g++) { if (g) grid.push(GAP); grid.push(numW, nameW); }
+  let body = `<w:tbl>${tblPr(usableW)}<w:tblGrid>${grid.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
+
+  // linha de cabeçalho (# MÚSICA)
+  body += `<w:tr>${trPr(320, 'exact')}`;
+  for (let g = 0; g < k; g++) {
+    if (g) body += cell(GAP, para(''), '');
+    const b = bdr('bottom', 8, '000000');
+    body += cell(numW, para(run('#', 15, '<w:spacing w:val="30"/>')), b);
+    body += cell(nameW, para(run('MÚSICA', 15, '<w:spacing w:val="30"/>')), b);
+  }
+  body += `</w:tr>`;
+
+  for (let r = 0; r < per; r++) {
+    body += `<w:tr>${trPr(rowH)}`;
+    for (let g = 0; g < k; g++) {
+      const it = items[g * per + r];
+      if (g) body += cell(GAP, para(''), '');
+      if (!it || it.filler) {
+        body += cell(numW, para(''), '') + cell(nameW, para(''), '');
+      } else if (it.divider) {
+        const b = bdr('bottom', 12, '000000');
+        body += cell(numW, para(''), b);
+        body += cell(nameW, para(run('BÔNUS', Math.max(16, Math.round(fs * 0.8)), '<w:spacing w:val="60"/>')), b);
+      } else {
+        const b = bdr('bottom', 4, 'BFBFBF');
+        body += cell(numW, para(run(it.num, fs)), b);
+        body += cell(nameW, para(run(it.name, fs)), b);
+      }
+    }
+    body += `</w:tr>`;
+  }
+  body += `</w:tbl>`;
+
+  const foot = para(
+    run(`${formatDuration(totalSecs)} total · ${setNames.length} música${setNames.length !== 1 ? 's' : ''}`, 18),
+    'right',
+    `<w:pBdr><w:top w:val="single" w:sz="18" w:space="4" w:color="000000"/></w:pBdr><w:spacing w:before="80" w:after="0"/>`
+  );
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>` +
+    title + body + foot +
+    `<w:sectPr><w:pgSz w:w="${PAGE_W}" w:h="${PAGE_H}"/><w:pgMar w:top="${MT}" w:right="${MX}" w:bottom="${MB}" w:left="${MX}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>` +
+    `</w:body></w:document>`;
+}
+
 function exportWord() {
   if (setlist.length === 0 && bonusList.length === 0) { toast('Setlist vazio!'); return; }
   const venueRaw = document.getElementById('show-venue').value.trim();
-  const venue = venueRaw || 'Show';
   const date = document.getElementById('show-date').value.trim();
   let totalSecs = 0;
-  setlist.forEach(s => totalSecs += s.secs || 0);
+  setlist.forEach(x => totalSecs += x.secs || 0);
 
-  let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
-       xmlns:w="urn:schemas-microsoft-com:office:word"
-       xmlns="http://www.w3.org/TR/REC-html40">
-  <head><meta charset="utf-8">
-  <style>
-    body { font-family: Arial, sans-serif; margin: 40px; color: #111; }
-    h1 { font-size: 26px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 2px; }
-    .sub { font-size: 13px; color: #666; margin-bottom: 18px; }
-    hr { border: none; border-top: 2px solid #222; margin: 10px 0 16px; }
-    table { width: 100%; border-collapse: collapse; }
-    td { padding: 5px 6px; font-size: 13px; border-bottom: 1px solid #eee; vertical-align: middle; }
-    td.num { width: 28px; color: #aaa; font-weight: bold; text-align: right; padding-right: 10px; }
-    td.dur { width: 50px; text-align: right; color: #555; font-family: monospace; font-size: 12px; }
-    td.artist { width: 150px; color: #888; font-size: 11px; }
-    .bonus-title { font-size: 13px; font-weight: bold; letter-spacing: 2px; margin: 22px 0 8px;
-                   color: #c04400; text-transform: uppercase; border-top: 1px dashed #ccc; padding-top: 14px; }
-    .total { font-size: 11px; color: #999; margin-top: 14px; }
-  </style></head>
-  <body>
-  <h1>Setlist</h1>
-  <div class="sub">${[venueRaw, date].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</div>
-  <hr>
-  <table>`;
-
-  setlist.forEach((song, idx) => {
-    html += `<tr>
-      <td class="num">${idx + 1}.</td>
-      <td><strong>${esc(song.name)}</strong></td>
-      <td class="artist">${song.artist && song.artist !== '—' ? esc(song.artist) : ''}</td>
-      <td class="dur">${song.duration || '0:00'}</td>
-    </tr>`;
-  });
-
-  html += `</table>
-  <div class="total">Total: ${formatDuration(totalSecs)} &nbsp;·&nbsp; ${setlist.length} músicas</div>`;
-
-  if (bonusList.length > 0) {
-    html += `<div class="bonus-title">⚡ Bônus</div><table>`;
-    bonusList.forEach((song, idx) => {
-      html += `<tr>
-        <td class="num">${idx + 1}.</td>
-        <td><strong>${esc(song.name)}</strong></td>
-        <td class="artist">${song.artist && song.artist !== '—' ? esc(song.artist) : ''}</td>
-        <td class="dur">${song.duration || '0:00'}</td>
-      </tr>`;
-    });
-    html += `</table>`;
-  }
-
-  html += `</body></html>`;
-
-  const blob = new Blob(['\ufeff' + html], { type: 'application/msword' });
+  const docXml = buildSetDocXml(venueRaw, date, setlist.map(x => x.name), bonusList.map(x => x.name), totalSecs);
+  const NS = 'http://schemas.openxmlformats.org';
+  const files = [
+    { name: '[Content_Types].xml', text:
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>` },
+    { name: '_rels/.rels', text:
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>` },
+    { name: 'word/_rels/document.xml.rels', text:
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${NS}/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { name: 'word/styles.xml', text:
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="${NS}/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>` },
+    { name: 'word/document.xml', text: docXml }
+  ];
+  const blob = makeZip(files, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `setlist-${venue.replace(/\s+/g, '-')}.doc`;
+  const safe = (venueRaw || 'Show').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Show';
+  a.download = `setlist-${safe}.docx`;
+  document.body.appendChild(a);
   a.click();
-  toast('Word gerado!');
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  toast('Word gerado (1 página)!');
 }
 
 // ─── TOAST ───────────────────────────────────────────────────────────────────
