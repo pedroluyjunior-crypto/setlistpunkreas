@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Setlist Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #2a2a2a;
+    --accent: #e8ff47;
+    --accent2: #ff6b35;
+    --text: #f0f0f0;
+    --text-muted: #666;
+    --drag-over: #1e2a00;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  header {
+    padding: 2rem 3rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    gap: 2rem;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    color: var(--accent);
+    text-shadow: 3px 3px 0 #3a4400;
+  }
+
+  .logo span {
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    font-family: 'DM Mono', monospace;
+    font-weight: 300;
+    letter-spacing: 0.2em;
+    display: block;
+    margin-bottom: 0.3rem;
+  }
+
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    height: calc(100vh - 110px);
+  }
+
+  /* PANEL */
+  .panel {
+    padding: 1.5rem;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+
+  .panel:last-child { border-right: none; }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .counter {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  /* ADD SONG FORM */
+  .add-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  input[type="text"], input[type="time"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 3px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  input[type="text"]:focus, input[type="time"]:focus {
+    border-color: var(--accent);
+  }
+
+  input[type="time"] { width: 110px; }
+
+  .btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.6rem 1rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { background: #fff; transform: translateY(-1px); }
+
+  .btn-sm {
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-sm:hover { color: var(--accent); border-color: var(--accent); }
+
+  .btn-danger:hover { color: var(--accent2); border-color: var(--accent2); }
+
+  /* IMPORT AREA */
+  .import-box {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    padding: 0.8rem;
+    margin-bottom: 1.2rem;
+    transition: all 0.2s;
+  }
+
+  .import-box.drag-file-over {
+    border-color: var(--accent);
+    background: var(--drag-over);
+  }
+
+  .import-tabs {
+    display: flex;
+    gap: 0.3rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .import-tab {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    padding: 0.3rem 0.7rem;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .import-tab.active {
+    background: var(--accent);
+    color: #000;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .import-tab:not(.active):hover { color: var(--accent); border-color: var(--accent); }
+
+  .import-pane { display: none; }
+  .import-pane.active { display: block; }
+
+  textarea.paste-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    resize: vertical;
+    outline: none;
+    min-height: 80px;
+    padding: 0.6rem 0.8rem;
+  }
+
+  textarea.paste-input:focus { border-color: var(--accent); }
+
+  .file-drop-zone {
+    border: 1px dashed var(--border);
+    border-radius: 3px;
+    background: var(--bg);
+    padding: 1.2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .file-drop-zone:hover, .file-drop-zone.over {
+    border-color: var(--accent);
+    background: var(--drag-over);
+  }
+
+  .file-drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .file-drop-label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    pointer-events: none;
+  }
+
+  .file-drop-label strong { color: var(--accent); display: block; margin-bottom: 0.2rem; font-size: 0.85rem; }
+
+  .import-btn-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.5rem;
+  }
+
+  /* SONG ITEM */
+  .song-list { display: flex; flex-direction: column; gap: 0.4rem; }
+
+  .song-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.7rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    cursor: grab;
+    transition: all 0.15s;
+    user-select: none;
+    position: relative;
+  }
+
+  .song-item:hover { border-color: var(--accent); background: var(--surface2); }
+
+  .song-item.dragging {
+    opacity: 0.4;
+    transform: scale(0.98);
+  }
+
+  .song-item.drag-over {
+    border-color: var(--accent);
+    background: var(--drag-over);
+    transform: translateY(-2px);
+  }
+
+  .drag-handle {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    cursor: grab;
+    flex-shrink: 0;
+  }
+
+  .song-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    width: 1.5rem;
+    flex-shrink: 0;
+  }
+
+  .song-name {
+    flex: 1;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .song-duration {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .song-actions {
+    display: flex;
+    gap: 0.3rem;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .song-item:hover .song-actions { opacity: 1; }
+
+  .setlist-actions {
+    display: flex;
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+
+  /* SETLIST DROP ZONE */
+  .setlist-drop {
+    min-height: 200px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    position: relative;
+  }
+
+  .setlist-drop.drag-over-zone {
+    border-color: var(--accent);
+    background: var(--drag-over);
+  }
+
+  .drop-hint {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    padding: 2rem;
+    pointer-events: none;
+  }
+
+  /* TIME BAR */
+  .time-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.8rem 1.2rem;
+    margin-bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+  }
+
+  .time-big {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.8rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  .time-label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    letter-spacing: 0.12em;
+  }
+
+  .time-meta {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+  }
+
+  /* SETLIST ITEM */
+  .setlist-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.6rem 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    cursor: grab;
+    transition: all 0.15s;
+    user-select: none;
+    position: relative;
+  }
+
+  .setlist-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 4px 0 0 4px;
+    opacity: 0.5;
+  }
+
+  .setlist-item:hover { border-color: var(--accent2); }
+
+  .setlist-item.dragging { opacity: 0.4; }
+
+  .setlist-item.drag-over { transform: translateY(-2px); border-color: var(--accent); }
+
+  .set-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    color: var(--accent);
+    width: 1.5rem;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .song-duration.no-time {
+    color: var(--accent2);
+    opacity: 0.7;
+    cursor: pointer;
+  }
+
+  .song-duration:not(.no-time) {
+    cursor: pointer;
+  }
+
+  .song-duration:hover { opacity: 0.7; }
+
+  .dur-edit-input {
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    width: 60px;
+    padding: 0 4px;
+    outline: none;
+    letter-spacing: 0.05em;
+  }
+  /* BAND GROUP */
+  .band-group { margin-bottom: 0.3rem; }
+
+  .band-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.6rem;
+    cursor: pointer;
+    user-select: none;
+    border-radius: 3px;
+    transition: background 0.15s;
+  }
+
+  .band-header:hover { background: var(--surface2); }
+
+  .band-toggle {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    width: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  .band-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    flex: 1;
+  }
+
+  .btn-del-band {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    cursor: pointer;
+    padding: 0.1rem 0.3rem;
+    border-radius: 3px;
+    margin-left: auto;
+    transition: color 0.15s;
+    opacity: 0;
+  }
+
+  .band-header:hover .btn-del-band { opacity: 1; }
+  .btn-del-band:hover { color: var(--accent2) !important; }
+
+  .band-count {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.1rem 0.5rem;
+  }
+
+  .band-group.collapsed .band-songs { display: none; }
+  .band-songs { display: flex; flex-direction: column; gap: 0.3rem; padding-left: 0.5rem; }
+
+  /* SONG ACTIONS — sempre visível */
+  .song-actions {
+    display: flex;
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+
+  /* SHOW INFO */
+  .show-info-box {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .show-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 3px;
+    outline: none;
+    flex: 1;
+    transition: border-color 0.2s;
+  }
+
+  .show-input:focus { border-color: var(--accent); }
+  .show-input-sm { flex: 0 0 130px; }
+
+  /* BONUS SECTION */
+  .bonus-header {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0.8rem 0 0.4rem;
+    padding-top: 0.6rem;
+    border-top: 1px dashed var(--border);
+  }
+
+  .bonus-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--accent2);
+  }
+
+  .bonus-sub {
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .bonus-drop {
+    border-color: #2a1a10;
+    min-height: 80px;
+  }
+
+  .bonus-drop.drag-over-zone {
+    border-color: var(--accent2) !important;
+    background: #1a0e00 !important;
+  }
+
+  .setlist-item.bonus-item::before { background: var(--accent2); }
+
+  .song-item.song-in-set {
+    border-color: var(--accent);
+    background: #1a2200;
+    opacity: 0.75;
+  }
+
+  .song-item.song-in-set .song-name { color: var(--accent); }
+
+  .song-item.song-in-bonus {
+    border-color: var(--accent2);
+    background: #1a0e00;
+    opacity: 0.75;
+  }
+
+  .song-item.song-in-bonus .song-name { color: var(--accent2); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--accent);
+    color: #000;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 500;
+    padding: 0.8rem 1.2rem;
+    border-radius: 4px;
+    z-index: 9999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* SECTION DIVIDER in setlist */
+  .set-section-break {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0;
+    cursor: pointer;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+
+  .section-label:hover { color: var(--accent); }
+
+  /* CLEAR BTN */
+  .panel-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+  .actions-sep { width: 1px; height: 18px; background: var(--border); margin: 0 0.25rem; }
+  .btn-sm:disabled { opacity: 0.3; cursor: default; }
+  .btn-sm:disabled:hover { color: var(--text-muted); border-color: var(--border); }
+
+  /* MODAL DE CONFIRMAÇÃO */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    display: none; align-items: center; justify-content: center;
+    z-index: 10000; padding: 1rem;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 1.4rem 1.5rem 1.2rem; max-width: 420px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 0.95rem;
+    letter-spacing: 0.04em; color: var(--text); margin-bottom: 0.6rem;
+  }
+  .modal-text { font-size: 0.8rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 1.1rem; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+  .btn.danger { background: var(--accent2); color: #000; }
+  .btn.danger:hover { background: #fff; }
+
+  /* FILTER */
+  .filter-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    padding: 0.5rem 0.8rem;
+    border-radius: 3px;
+    outline: none;
+    margin-bottom: 0.8rem;
+    transition: border-color 0.2s;
+  }
+
+  .filter-input:focus { border-color: var(--accent); }
+
+  /* DIVIDER */
+  .time-breakdown {
+    margin-top: 0.8rem;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  .breakdown-item span {
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* HEADER ACTIONS (backup) */
+  .header-actions { margin-left: auto; display: flex; gap: 0.5rem; flex-wrap: wrap; align-self: center; }
+
+  /* ABAS DO CELULAR */
+  .mobile-tabs { display: none; }
+
+  /* MODAL DE SETS SALVOS */
+  #sets-modal { z-index: 9000; }
+  .modal-box.wide { max-width: 560px; max-height: 88vh; display: flex; flex-direction: column; }
+  .sets-save-row { display: flex; gap: 0.5rem; margin-bottom: 0.4rem; }
+  .sets-save-row input { flex: 1; }
+  .sets-list { overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; margin: 0.8rem 0; min-height: 60px; }
+  .sets-empty { color: var(--text-muted); font-size: 0.75rem; text-align: center; padding: 1.2rem 0.5rem; line-height: 1.5; }
+  .saved-set {
+    display: flex; align-items: center; gap: 0.6rem; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 4px; padding: 0.6rem 0.8rem;
+  }
+  .saved-set-info { flex: 1; min-width: 0; }
+  .saved-set-name { font-size: 0.85rem; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .saved-set-meta { font-size: 0.65rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+  @media (hover: none) {
+    .btn-del-band { opacity: 1; }
+  }
+
+  @media (max-width: 820px) {
+    header { padding: 1rem 1rem 0.8rem; gap: 0.8rem; flex-wrap: wrap; }
+    .logo { font-size: 1.8rem; }
+    .logo span { font-size: 0.7rem; margin-bottom: 0.1rem; }
+    .actions-sep { display: none; }
+    .sets-save-row { flex-direction: column; }
+    .header-actions { margin-left: 0; width: 100%; }
+    .main { display: block; height: auto; padding-bottom: 4.5rem; }
+    .panel { padding: 1rem; overflow: visible; border-right: none; }
+    body:not(.show-set) #panel-set { display: none; }
+    body.show-set #panel-repertoire { display: none; }
+    .mobile-tabs {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 900;
+      background: var(--surface); border-top: 1px solid var(--border);
+    }
+    .mobile-tabs button {
+      flex: 1; padding: 0.95rem 0.4rem; background: transparent; border: none;
+      color: var(--text-muted); font-family: 'Syne', sans-serif; font-weight: 700;
+      font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+    }
+    .mobile-tabs button.active { color: var(--accent); box-shadow: inset 0 3px 0 var(--accent); }
+    .form-row { grid-template-columns: 1fr 1fr; }
+    .form-row input { width: 100% !important; }
+    input[type="text"], textarea { font-size: 16px; }
+    .btn-sm { padding: 0.5rem 0.7rem; font-size: 0.78rem; }
+    .toast { left: 1rem; right: 1rem; bottom: 4.8rem; text-align: center; }
+    .show-info-box { flex-wrap: wrap; }
+    .show-input-sm { flex: 1 1 120px; }
+    .panel-header { flex-wrap: wrap; gap: 0.6rem; }
+    .panel-actions { justify-content: flex-start; }
+    .modal-box.wide { max-height: 92vh; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span>↯ BAND TOOL</span>
+    SETLIST<br>MANAGER
+  </div>
+  <div class="header-actions">
+    <button class="btn-sm" onclick="exportBackup()" title="Baixa um arquivo com todo o repertório, o set e os sets salvos">⬇ Backup</button>
+    <button class="btn-sm" onclick="triggerImportBackup()" title="Restaura um backup baixado antes">⬆ Importar backup</button>
+    <input type="file" id="backup-file" accept=".json,application/json" style="display:none" onchange="handleBackupFile(event)" />
+  </div>
+</header>
+
+<div class="main">
+  <!-- LEFT: REPERTÓRIO -->
+  <div class="panel" id="panel-repertoire">
+    <div class="panel-header">
+      <div class="panel-title">↳ Repertório completo</div>
+      <div class="panel-actions">
+        <span class="counter" id="total-counter">0 músicas</span>
+      </div>
+    </div>
+
+    <!-- ADD FORM -->
+    <div class="add-form">
+      <div class="form-row">
+        <input type="text" id="song-artist-input" placeholder="Banda / Artista..." />
+        <input type="text" id="song-name-input" placeholder="Nome da música..." />
+        <input type="text" id="song-dur-input" placeholder="mm:ss" style="width:80px" />
+        <button class="btn" onclick="addSongManual()">+ ADD</button>
+      </div>
+    </div>
+
+    <!-- IMPORT BOX -->
+    <div class="import-box" id="import-box"
+      ondragover="onFileDragOver(event)"
+      ondragleave="onFileDragLeave(event)"
+      ondrop="onFileDrop(event)">
+      <div class="import-tabs">
+        <button class="import-tab active" onclick="switchTab('paste')">📋 Colar texto</button>
+        <button class="import-tab" onclick="switchTab('file')">📁 Upar arquivo</button>
+        <button class="import-tab" onclick="switchTab('loadset')">🎸 Carregar Set</button>
+      </div>
+
+      <div class="import-pane active" id="pane-paste">
+        <textarea class="paste-input" id="paste-input"
+          placeholder="Cole qualquer formato aqui:&#10;&#10;Bohemian Rhapsody - 5:55&#10;Stairway to Heaven 8:02&#10;1. Hotel California - 6:30&#10;&#10;O sistema detecta nome + duração automaticamente!"
+          oninput="scheduleParse(this.value)"></textarea>
+        <div class="import-btn-row">
+          <button class="btn" onclick="triggerParsePaste()">Importar texto</button>
+        </div>
+      </div>
+
+      <div class="import-pane" id="pane-file">
+        <div class="file-drop-zone" id="file-drop-zone">
+          <input type="file" accept=".txt,.pdf,.docx,.doc,.html,.htm,.csv" onchange="handleFileUpload(event)" />
+          <div class="file-drop-label">
+            <strong>📂 Clique ou arraste o arquivo aqui</strong>
+            Aceita: .txt · .pdf · .docx · .doc · .html · .csv<br>
+            Word exportado por aqui recarrega o set inteiro (local, data, set e bônus)
+          </div>
+        </div>
+        <div id="file-status" style="font-size:0.7rem;color:var(--text-muted);margin-top:0.4rem;min-height:1rem;"></div>
+      </div>
+
+      <div class="import-pane" id="pane-loadset">
+        <textarea class="paste-input" id="loadset-input"
+          placeholder="Cole aqui um setlist completo no formato gerado pelo 📱 Copiar:&#10;&#10;🎸 *SETLIST*&#10;📍 BECO · 29/05/2026&#10;——————&#10;1. Aquela  _(3:14)_&#10;2. Garota de Berlim  _(3:20)_&#10;...&#10;⚡ *BÔNUS*&#10;1. Paranoid  _(2:48)_"></textarea>
+        <div class="import-btn-row">
+          <button class="btn" onclick="triggerLoadSet()">Carregar no Set</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER -->
+    <input type="text" class="filter-input" id="filter-input" placeholder="🔍 Filtrar músicas..." oninput="filterSongs(this.value)" />
+
+    <!-- SONG LIST -->
+    <div class="song-list" id="song-list"></div>
+  </div>
+
+  <!-- RIGHT: SETLIST -->
+  <div class="panel" id="panel-set">
+    <div class="panel-header">
+      <div class="panel-title">↳ Setlist do show</div>
+      <div class="panel-actions">
+        <button class="btn-sm" id="btn-undo" onclick="undo()" title="Desfazer (Ctrl+Z)" disabled>↶ Desfazer</button>
+        <button class="btn-sm" id="btn-redo" onclick="redo()" title="Refazer (Ctrl+Y)" disabled>↷ Refazer</button>
+        <span class="actions-sep"></span>
+        <button class="btn-sm" onclick="openSetsModal()" title="Salvar este set e abrir sets salvos">💾 Sets salvos</button>
+        <span class="actions-sep"></span>
+        <button class="btn-sm" onclick="copyWhatsApp()">📱 Copiar</button>
+        <button class="btn-sm" onclick="exportWord()">⬇ Word</button>
+        <span class="actions-sep"></span>
+        <button class="btn-sm btn-danger" onclick="clearSetlist()">🗑 Limpar</button>
+      </div>
+    </div>
+
+    <!-- SHOW INFO -->
+    <div class="show-info-box">
+      <input type="text" id="show-venue" placeholder="Local do show..." class="show-input" oninput="saveShowInfo()" />
+      <input type="text" id="show-date" placeholder="DD/MM/AAAA" class="show-input show-input-sm" maxlength="10" oninput="maskDate(this)" />
+    </div>
+
+    <!-- TIME BAR -->
+    <div class="time-bar">
+      <div>
+        <div class="time-big" id="total-time">00:00</div>
+        <div class="time-label">duração total</div>
+      </div>
+      <div class="time-meta" id="song-count-set">0 músicas</div>
+    </div>
+
+    <!-- SETLIST DROP ZONE -->
+    <div class="setlist-drop" id="setlist-drop">
+      <div class="drop-hint" id="drop-hint">⟿ Arraste músicas do repertório para cá</div>
+    </div>
+
+    <!-- BONUS SECTION -->
+    <div class="bonus-header">
+      <span class="bonus-title">⚡ BÔNUS</span>
+      <span class="bonus-sub">músicas opcionais — sempre ao final</span>
+    </div>
+    <div class="setlist-drop bonus-drop" id="bonus-drop">
+      <div class="drop-hint" id="bonus-hint">⟿ Arraste músicas bônus para cá</div>
+    </div>
+  </div>
+</div>
+
+<div class="mobile-tabs">
+  <button id="tab-rep" class="active" onclick="showPanel('rep')">🎵 Repertório</button>
+  <button id="tab-set" onclick="showPanel('set')"><span id="tab-set-label">🎸 Set · 0 · 0:00</span></button>
+</div>
+
+<div class="modal-overlay" id="sets-modal">
+  <div class="modal-box wide">
+    <div class="modal-title">💾 Sets salvos</div>
+    <div class="modal-text" style="margin-bottom:0.6rem">Salve o set que está montado para abrir depois. Fica guardado neste aparelho.</div>
+    <div class="sets-save-row">
+      <input type="text" id="sets-name" placeholder="Nome do set (ex: BECO 29/05)" />
+      <button class="btn" onclick="saveCurrentSet()">Salvar set atual</button>
+    </div>
+    <div class="sets-list" id="sets-list"></div>
+    <div class="modal-actions">
+      <button class="btn-sm" onclick="closeSetsModal()">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-box">
+    <div class="modal-title" id="confirm-title"></div>
+    <div class="modal-text" id="confirm-text"></div>
+    <div class="modal-actions">
+      <button class="btn-sm" id="confirm-cancel">Cancelar</button>
+      <button class="btn" id="confirm-ok">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let songs = [];
+let setlist = [];
+let bonusList = [];
+let dragSrc = null;
+let dragSrcType = null;
+let nextId = 1;
+let dragTarget = null; // 'setlist' | 'bonus'
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+const norm = s => String(s || '').toLowerCase().normalize('NFD')
+  .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const filterValue = () => document.getElementById('filter-input').value.toLowerCase();
+
+// ─── DURATION HELPERS ────────────────────────────────────────────────────────
+function parseSeconds(str) {
+  if (!str) return 0;
+  str = str.trim().replace(/[^0-9:]/g, '');
+  const parts = str.split(':');
+  if (parts.length === 2) {
+    return (parseInt(parts[0]) || 0) * 60 + (parseInt(parts[1]) || 0);
+  }
+  if (parts.length === 1) {
+    const n = parseInt(parts[0]) || 0;
+    return n < 100 ? n * 60 : Math.floor(n / 100) * 60 + (n % 100);
+  }
+  return 0;
+}
+
+function formatDuration(secs) {
+  if (!secs) return '0:00';
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  if (h > 0) {
+    return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+  }
+  return `${m}:${s.toString().padStart(2, '0')}`;
+}
+
+// ─── PARSE TEXT ──────────────────────────────────────────────────────────────
+// Palavras que indicam linha de cabeçalho/título, não músicas
+const SKIP_WORDS = ['ensaiadas','setlist','repertório','repertorio','músicas','musicas','lista','set list','título','titulo','nome','duração','duracao','track'];
+
+function extractSongsFromText(text) {
+  const lines = text
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => l.length > 1);
+
+  const found = [];
+  const numbered = /^[\d]+[.)]\s+/;
+
+  for (const line of lines) {
+    const low = line.toLowerCase();
+    if (SKIP_WORDS.some(w => low === w || low === w + ':')) continue;
+    if (line.length > 120) continue;
+    if (/^\d+$/.test(line)) continue;
+
+    const clean = line.replace(numbered, '').trim();
+
+    // Formato "Artista - Música - 3:45"
+    const threePartsTime = clean.match(/^(.+?)\s*[-–—]\s*(.+?)\s*[-–—]\s*(\d{1,2}:\d{2})\s*$/);
+    if (threePartsTime) {
+      found.push({ artist: threePartsTime[1].trim(), name: threePartsTime[2].trim(), duration: threePartsTime[3] });
+      continue;
+    }
+
+    // Formato "Artista - Música" (sem tempo)
+    const twoParts = clean.match(/^(.+?)\s*[-–—]\s*(.+)$/);
+    if (twoParts) {
+      const possibleTime = twoParts[2].match(/^(\d{1,2}:\d{2})$/);
+      if (possibleTime) {
+        // É "Música - 3:45" (sem artista)
+        found.push({ artist: '—', name: twoParts[1].trim(), duration: possibleTime[1] });
+      } else {
+        // Verifica se a segunda parte termina com tempo
+        const endTime = twoParts[2].match(/^(.+?)\s+(\d{1,2}:\d{2})$/);
+        if (endTime) {
+          found.push({ artist: twoParts[1].trim(), name: endTime[1].trim(), duration: endTime[2] });
+        } else {
+          found.push({ artist: twoParts[1].trim(), name: twoParts[2].trim(), duration: '0:00' });
+        }
+      }
+      continue;
+    }
+
+    // Só nome, sem artista, sem tempo
+    if (clean.length > 1) {
+      found.push({ artist: '—', name: clean, duration: '0:00' });
+    }
+  }
+  return found;
+}
+
+// Adiciona músicas ao repertório sem duplicar (compara pelo nome). Retorna quantas entraram.
+function addSongsDedup(list) {
+  const seen = new Set(songs.map(x => norm(x.name)));
+  const fresh = [];
+  list.forEach(item => {
+    const k = norm(item.name);
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    fresh.push(item);
+  });
+  if (!fresh.length) return 0;
+  pushUndo();
+  fresh.forEach(item => songs.push({
+    id: nextId++, name: item.name, artist: item.artist || '—',
+    duration: item.duration || '0:00', secs: parseSeconds(item.duration)
+  }));
+  saveSongs();
+  renderSongList(filterValue());
+  return fresh.length;
+}
+
+function parsePastedText(text) {
+  if (!text.trim()) return;
+  // Setlist completo (formato do botão Copiar)? Então carrega no set, não no repertório
+  if (looksLikeSetText(text)) {
+    loadSetItems(parseSetText(text), '').then(ok => {
+      if (ok) document.getElementById('paste-input').value = '';
+    });
+    return;
+  }
+  const found = extractSongsFromText(text);
+  if (!found.length) { toast('Nenhuma música reconhecida no texto'); return; }
+  const added = addSongsDedup(found);
+  toast(added ? `${added} músicas importadas!` : 'Essas músicas já estavam no repertório');
+  if (added) setTimeout(() => { document.getElementById('paste-input').value = ''; }, 600);
+}
+
+// ─── IMPORT TABS ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  const tabs = ['paste', 'file', 'loadset'];
+  document.querySelectorAll('.import-tab').forEach((el, i) => {
+    el.classList.toggle('active', tabs[i] === tab);
+  });
+  tabs.forEach(t => {
+    document.getElementById(`pane-${t}`).classList.toggle('active', t === tab);
+  });
+}
+
+// ─── CARREGAR SET (texto do WhatsApp, Word exportado, etc.) ──────────────────
+const SET_LINE_RE = /^\s*\d+\.\s+(.+?)\s*_\((\d{1,2}:\d{2})\)_\s*$/;
+
+function looksLikeSetText(text) {
+  const n = text.split('\n').filter(l => SET_LINE_RE.test(l)).length;
+  return n >= 2 || /\*SETLIST\*/i.test(text);
+}
+
+function splitInfo(info) {
+  const m = info.match(/\d{1,2}\/\d{1,2}\/\d{2,4}/);
+  const date = m ? m[0] : '';
+  const venue = info.replace(date, '').replace(/^[\s·|–—-]+|[\s·|–—-]+$/g, '').trim();
+  return { venue, date };
+}
+
+function parseSetText(text) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const out = { venue: '', date: '', set: [], bonus: [] };
+  const infoLine = lines.find(l => l.startsWith('📍'));
+  if (infoLine) Object.assign(out, splitInfo(infoLine.replace('📍', '').trim()));
+  let inBonus = false;
+  for (const line of lines) {
+    const m = line.match(SET_LINE_RE);
+    if (m) { (inBonus ? out.bonus : out.set).push({ name: m[1].trim(), artist: '', duration: m[2] }); continue; }
+    if (/B[ÔO]NUS|⚡/i.test(line)) inBonus = true;
+  }
+  return out;
+}
+
+// Blocos ({type:'p',text} | {type:'row',cells}) vindos de Word/HTML → set estruturado
+function blocksToSet(blocks) {
+  const out = { venue: '', date: '', set: [], bonus: [] };
+  const head = [];
+  let inBonus = false, seenRow = false;
+  for (const b of blocks) {
+    if (b.type === 'p') {
+      if (/b[ôo]nus/i.test(b.text) && b.text.length < 30) { inBonus = true; continue; }
+      if (!seenRow) head.push(b.text);
+      continue;
+    }
+    const c = b.cells.map(x => x.trim());
+    const last = c[c.length - 1];
+    if (c.length >= 3 && /^\d+\.?$/.test(c[0]) && /^\d{1,2}:\d{2}$/.test(last)) {
+      seenRow = true;
+      (inBonus ? out.bonus : out.set).push({ name: c[1], artist: c.length >= 4 ? c[2] : '', duration: last });
+    }
+  }
+  if (!out.set.length && !out.bonus.length) return null;
+  const info = head.find(t => !/^setlist$/i.test(t));
+  if (info) Object.assign(out, splitInfo(info));
+  return out;
+}
+
+// Acha a música no repertório: nome igual (prefere a mesma banda) ou nome quase igual
+function findSong(name, artist) {
+  const n = norm(name);
+  if (!n) return null;
+  const a = norm(artist);
+  let best = null, bestScore = 0;
+  for (const song of songs) {
+    const sn = norm(song.name);
+    if (!sn) continue;
+    let score = 0;
+    if (sn === n) score = 100;
+    else {
+      const ratio = Math.min(sn.length, n.length) / Math.max(sn.length, n.length);
+      if ((sn.includes(n) || n.includes(sn)) && ratio >= 0.6) score = 50 * ratio;
+    }
+    if (!score) continue;
+    if (a && norm(song.artist) === a) score += 30;
+    if (score > bestScore) { best = song; bestScore = score; }
+  }
+  return best;
+}
+
+async function loadSetItems(p, source = '') {
+  if (!p || (!p.set.length && !p.bonus.length)) {
+    toast('Nenhuma música reconhecida nesse set');
+    if (source) setFileStatus(`Nenhuma música reconhecida em "${source}".`, 'var(--accent2)');
+    return false;
+  }
+  if (setlist.length || bonusList.length) {
+    const ok = await askConfirm({
+      title: 'Substituir o set atual?',
+      text: `O set atual (${setlist.length} músicas e ${bonusList.length} bônus) será substituído pelo set carregado. Você pode desfazer depois com ↶.`,
+      okLabel: 'Substituir'
+    });
+    if (!ok) return false;
+  }
+  pushUndo();
+  const newSet = [], newBonus = [], created = [], used = new Set();
+  const place = (item, target) => {
+    let song = findSong(item.name, item.artist);
+    if (!song) {
+      song = { id: nextId++, name: item.name, artist: item.artist || '—', duration: item.duration, secs: parseSeconds(item.duration) };
+      songs.push(song);
+      created.push(item.name);
+    }
+    if (used.has(song.id)) return;
+    used.add(song.id);
+    target.push({ ...song });
+  };
+  p.set.forEach(i => place(i, newSet));
+  p.bonus.forEach(i => place(i, newBonus));
+  setlist = newSet;
+  bonusList = newBonus;
+  if (p.exact) {
+    document.getElementById('show-venue').value = p.venue || '';
+    document.getElementById('show-date').value = p.date || '';
+  } else {
+    if (p.venue) document.getElementById('show-venue').value = p.venue;
+    if (p.date) document.getElementById('show-date').value = p.date;
+  }
+  saveSongs(); saveShowInfo();
+  renderSongList(filterValue()); renderSetlist(); renderBonus();
+
+  let msg = `Set carregado! ${newSet.length} músicas`;
+  if (newBonus.length) msg += ` + ${newBonus.length} bônus`;
+  if (created.length) msg += ` (${created.length} nova${created.length > 1 ? 's' : ''} no repertório)`;
+  toast(msg);
+  if (source) setFileStatus(`✓ Set carregado de "${source}"`, 'var(--accent)');
+  return true;
+}
+
+async function triggerLoadSet() {
+  const text = document.getElementById('loadset-input').value.trim();
+  if (!text) return;
+  const ok = await loadSetItems(parseSetText(text), '');
+  if (ok) {
+    document.getElementById('loadset-input').value = '';
+    switchTab('paste');
+  }
+}
+
+let parseTimer;
+function scheduleParse() { /* manual trigger only now */ }
+
+function triggerParsePaste() {
+  const text = document.getElementById('paste-input').value;
+  if (!text.trim()) return;
+  parsePastedText(text);
+}
+
+// ─── FILE UPLOAD ─────────────────────────────────────────────────────────────
+function onFileDragOver(e) {
+  e.preventDefault();
+  document.getElementById('import-box').classList.add('drag-file-over');
+}
+function onFileDragLeave(e) {
+  if (!e.currentTarget.contains(e.relatedTarget))
+    document.getElementById('import-box').classList.remove('drag-file-over');
+}
+function onFileDrop(e) {
+  e.preventDefault();
+  document.getElementById('import-box').classList.remove('drag-file-over');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+}
+
+function handleFileUpload(e) {
+  const input = e.target;
+  const file = input.files[0];
+  if (file) processFile(file);
+  input.value = ''; // permite escolher o mesmo arquivo de novo
+}
+
+function setFileStatus(msg, color = 'var(--text-muted)') {
+  const el = document.getElementById('file-status');
+  el.textContent = msg;
+  el.style.color = color;
+}
+
+// Lê uma entrada de um .zip (o .docx é um zip) sem bibliotecas externas
+async function readZipEntry(buf, wanted) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('arquivo zip inválido');
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  for (let n = 0; n < count; n++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true);
+    const csize = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true), extraLen = dv.getUint16(p + 30, true), commentLen = dv.getUint16(p + 32, true);
+    const lho = dv.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nameLen));
+    if (name === wanted) {
+      const start = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
+      const data = u8.subarray(start, start + csize);
+      if (method === 0) return dec.decode(data);
+      if (method === 8) {
+        const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return dec.decode(await new Response(stream).arrayBuffer());
+      }
+      throw new Error('compressão não suportada');
+    }
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  throw new Error('conteúdo do Word não encontrado');
+}
+
+const cleanCell = t => (t || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
+
+function htmlToBlocks(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const blocks = [];
+  Array.from(doc.body.children).forEach(el => {
+    if (['STYLE', 'SCRIPT', 'HR'].includes(el.tagName)) return;
+    if (el.tagName === 'TABLE') {
+      el.querySelectorAll('tr').forEach(tr => {
+        const cells = Array.from(tr.children).map(td => cleanCell(td.textContent));
+        if (cells.some(Boolean)) blocks.push({ type: 'row', cells });
+      });
+    } else {
+      const t = cleanCell(el.textContent);
+      if (t) blocks.push({ type: 'p', text: t });
+    }
+  });
+  return blocks;
+}
+
+function docxToBlocks(xml) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const body = doc.getElementsByTagName('w:body')[0];
+  const blocks = [];
+  if (!body) return blocks;
+  const pText = p => cleanCell(Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent).join(''));
+  Array.from(body.children).forEach(el => {
+    if (el.nodeName === 'w:p') {
+      const t = pText(el);
+      if (t) blocks.push({ type: 'p', text: t });
+    } else if (el.nodeName === 'w:tbl') {
+      Array.from(el.getElementsByTagName('w:tr')).forEach(tr => {
+        const cells = Array.from(tr.getElementsByTagName('w:tc'))
+          .map(tc => Array.from(tc.getElementsByTagName('w:p')).map(pText).join(' ').trim());
+        if (cells.some(Boolean)) blocks.push({ type: 'row', cells });
+      });
+    }
+  });
+  return blocks;
+}
+
+function handleBlocks(blocks, filename) {
+  const set = blocksToSet(blocks);
+  if (set) { loadSetItems(set, filename); return; }
+  const lines = blocks.map(b => b.type === 'row' ? b.cells.filter(Boolean).join(' - ') : b.text);
+  importFound(extractSongsFromText(lines.join('\n')), filename);
+}
+
+async function processFile(file) {
+  setFileStatus(`Lendo: ${file.name}...`);
+  const ext = file.name.split('.').pop().toLowerCase();
+  try {
+    const buf = await file.arrayBuffer();
+
+    if (ext === 'pdf') {
+      const pdfjsLib = await loadPdfJs();
+      const pdf = await pdfjsLib.getDocument({
+        data: new Uint8Array(buf), useWorkerFetch: false, isEvalSupported: false, useSystemFonts: true
+      }).promise;
+      let fullText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        fullText += content.items.map(item => item.str).join('\n') + '\n';
+      }
+      importFound(extractSongsFromText(fullText), file.name);
+      return;
+    }
+
+    if (ext === 'docx') {
+      const xml = await readZipEntry(buf, 'word/document.xml');
+      handleBlocks(docxToBlocks(xml), file.name);
+      return;
+    }
+
+    const bytes = new Uint8Array(buf);
+    if (bytes[0] === 0xD0 && bytes[1] === 0xCF) {
+      setFileStatus('Esse é um .doc antigo do Word. Abra no Word e salve como .docx.', 'var(--accent2)');
+      return;
+    }
+
+    const text = new TextDecoder('utf-8').decode(buf).replace(/^﻿/, '');
+    // HTML (inclui o .doc exportado por este app): lê a estrutura, nunca o código
+    if (/<html|<table|<body/i.test(text)) {
+      handleBlocks(htmlToBlocks(text), file.name);
+      return;
+    }
+    // Texto puro: se for um set (formato do Copiar) carrega no set, senão importa músicas
+    if (looksLikeSetText(text)) { loadSetItems(parseSetText(text), file.name); return; }
+    importFound(extractSongsFromText(text), file.name);
+  } catch (err) {
+    console.error(err);
+    const hint = ext === 'pdf' ? 'Copie o texto do PDF e cole na aba "Colar texto".' : 'Tente colar o texto na aba "Colar texto".';
+    setFileStatus(`Não consegui ler "${file.name}". ${hint}`, 'var(--accent2)');
+  }
+}
+
+let _pdfJs = null;
+async function loadPdfJs() {
+  if (_pdfJs) return _pdfJs;
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    // Versão 2.x — mais estável sem worker separado
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js';
+    script.onload = () => {
+      // Desativa o worker — roda tudo na mesma thread, sem erros de worker
+      pdfjsLib.GlobalWorkerOptions.workerSrc = '';
+      _pdfJs = pdfjsLib;
+      resolve(pdfjsLib);
+    };
+    script.onerror = () => reject(new Error('Falha ao carregar pdf.js'));
+    document.head.appendChild(script);
+  });
+}
+
+function importFound(found, filename) {
+  if (found.length === 0) {
+    setFileStatus(`Nenhuma música reconhecida em "${filename}". Tente colar o texto manualmente.`, 'var(--accent2)');
+    return;
+  }
+  const added = addSongsDedup(found);
+  setFileStatus(added
+    ? `✓ ${added} músicas importadas de "${filename}"`
+    : `Todas as músicas de "${filename}" já estavam no repertório`, 'var(--accent)');
+  toast(added ? `${added} músicas importadas!` : 'Essas músicas já estavam no repertório');
+}
+
+// ─── ADD MANUAL ──────────────────────────────────────────────────────────────
+function addSongManual() {
+  const artistEl = document.getElementById('song-artist-input');
+  const nameEl = document.getElementById('song-name-input');
+  const durEl = document.getElementById('song-dur-input');
+  const name = nameEl.value.trim();
+  const artist = artistEl.value.trim() || '—';
+  const durStr = durEl.value.trim() || '0:00';
+  if (!name) { nameEl.focus(); return; }
+
+  if (songs.some(x => norm(x.name) === norm(name) && norm(x.artist) === norm(artist))) {
+    toast(`"${name}" já está no repertório!`);
+    return;
+  }
+  pushUndo();
+  songs.push({ id: nextId++, name, artist, duration: durStr, secs: parseSeconds(durStr) });
+  saveSongs();
+  renderSongList(document.getElementById('filter-input').value.toLowerCase());
+  nameEl.value = '';
+  durEl.value = '';
+  nameEl.focus();
+  toast(`"${name}" adicionada`);
+}
+
+document.getElementById('song-artist-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('song-name-input').focus();
+});
+
+document.getElementById('song-name-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const durEl = document.getElementById('song-dur-input');
+    if (!durEl.value.trim()) durEl.focus();
+    else addSongManual();
+  }
+});
+
+document.getElementById('song-dur-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addSongManual();
+});
+
+// ─── EDIT DURATION INLINE ────────────────────────────────────────────────────
+function editDuration(e, id) {
+  e.stopPropagation();
+  const span = e.currentTarget;
+  const song = songs.find(s => s.id === id);
+  if (!song) return;
+
+  const input = document.createElement('input');
+  input.className = 'dur-edit-input';
+  input.value = song.duration === '0:00' ? '' : song.duration;
+  input.placeholder = '3:45';
+  span.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let finished = false;
+  const commit = () => {
+    if (finished) return;
+    finished = true;
+    const secs = parseSeconds(input.value.trim());
+    const newDur = secs ? formatDuration(secs) : '0:00';
+    if (newDur !== song.duration) {
+      pushUndo();
+      song.duration = newDur;
+      song.secs = secs;
+      // o set e o bônus guardam cópias: mantém tudo igual
+      [setlist, bonusList].forEach(l => l.forEach(x => {
+        if (x.id === id) { x.duration = newDur; x.secs = secs; }
+      }));
+      saveSongs();
+    }
+    renderSongList(filterValue());
+    renderSetlist();
+    renderBonus();
+  };
+  const cancel = () => {
+    if (finished) return;
+    finished = true;
+    renderSongList(filterValue());
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', ev => {
+    if (ev.key === 'Enter') commit();
+    if (ev.key === 'Escape') cancel();
+  });
+}
+
+// ─── RENDER SONG LIST ────────────────────────────────────────────────────────
+function renderSongList(filter = '') {
+  const list = document.getElementById('song-list');
+
+  // Salva quais bandas estão expandidas antes de re-renderizar
+  const expanded = new Set();
+  list.querySelectorAll('.band-group:not(.collapsed)').forEach(el => {
+    expanded.add(el.dataset.band);
+  });
+
+  const filtered = songs.filter(s =>
+    s.name.toLowerCase().includes(filter) ||
+    (s.artist || '').toLowerCase().includes(filter)
+  );
+  document.getElementById('total-counter').textContent = `${songs.length} músicas`;
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<div style="color:var(--text-muted);font-size:.8rem;text-align:center;padding:2rem;">Nenhuma música no repertório</div>`;
+    return;
+  }
+
+  // Group by artist
+  const groups = {};
+  filtered.forEach(song => {
+    const key = song.artist || '—';
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(song);
+  });
+
+  list.innerHTML = '';
+  const sortedBands = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'pt'));
+
+  sortedBands.forEach(band => {
+    const bandSongs = groups[band];
+    const groupEl = document.createElement('div');
+    groupEl.className = expanded.has(band) ? 'band-group' : 'band-group collapsed';
+    groupEl.dataset.band = band;
+
+    const header = document.createElement('div');
+    header.className = 'band-header';
+    header.innerHTML = `
+      <span class="band-toggle">${expanded.has(band) ? '▾' : '▸'}</span>
+      <span class="band-name">${esc(band)}</span>
+      <span class="band-count">${bandSongs.length}</span>
+      <button class="btn-del-band" title="Excluir banda e todas as músicas">✕</button>
+    `;
+    header.querySelector('.btn-del-band').addEventListener('click', e => {
+      e.stopPropagation();
+      removeArtist(band);
+    });
+    header.addEventListener('click', () => {
+      groupEl.classList.toggle('collapsed');
+      header.querySelector('.band-toggle').textContent =
+        groupEl.classList.contains('collapsed') ? '▸' : '▾';
+    });
+
+    // MÚSICAS
+    const songsEl = document.createElement('div');
+    songsEl.className = 'band-songs';
+
+    bandSongs.forEach(song => {
+      const item = document.createElement('div');
+      const inSet = setlist.some(s => s.id === song.id);
+      const inBonus = bonusList.some(s => s.id === song.id);
+      const selectedClass = inSet ? 'song-in-set' : inBonus ? 'song-in-bonus' : '';
+
+      item.className = `song-item ${selectedClass}`;
+      item.draggable = true;
+      item.dataset.id = song.id;
+      item.innerHTML = `
+        <span class="drag-handle">⠿</span>
+        <span class="song-name" style="flex:1">${esc(song.name)}</span>
+        <span class="song-duration ${song.secs === 0 ? 'no-time' : ''}"
+              title="Clique para editar duração"
+              onclick="editDuration(event, ${song.id})">${song.duration || '0:00'}</span>
+        <div class="song-actions">
+          ${inSet ? '<span style="font-size:0.65rem;color:var(--accent);letter-spacing:0.05em">SET</span>' : inBonus ? '<span style="font-size:0.65rem;color:var(--accent2);letter-spacing:0.05em">BNS</span>' : `<button class="btn-sm" onclick="addToSetlist(${song.id})" title="Adicionar ao setlist">+</button>`}
+          <button class="btn-sm btn-danger" onclick="removeSong(${song.id})" title="Remover">✕</button>
+        </div>
+      `;
+      item.addEventListener('dragstart', e => onDragStart(e, song.id, 'song'));
+      item.addEventListener('dragover', e => onItemDragOver(e, item));
+      item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+      item.addEventListener('drop', e => onItemDrop(e, song.id, 'song'));
+      item.addEventListener('dragend', () => clearDragClasses());
+      item.addEventListener('dblclick', () => addToSetlist(song.id));
+      songsEl.appendChild(item);
+    });
+
+    groupEl.appendChild(header);
+    groupEl.appendChild(songsEl);
+    list.appendChild(groupEl);
+  });
+}
+
+// ─── RENDER SETLIST ──────────────────────────────────────────────────────────
+function renderSetlist() {
+  const zone = document.getElementById('setlist-drop');
+  const hint = document.getElementById('drop-hint');
+  hint.style.display = setlist.length === 0 ? 'block' : 'none';
+
+  // Remove old items (keep hint and zone event listeners)
+  Array.from(zone.querySelectorAll('.setlist-item')).forEach(el => el.remove());
+
+  let totalSecs = 0;
+  setlist.forEach((song, idx) => {
+    totalSecs += song.secs || 0;
+    const item = document.createElement('div');
+    item.className = 'setlist-item';
+    item.draggable = true;
+    item.dataset.id = song.id;
+    item.dataset.setIdx = idx;
+    item.innerHTML = `
+      <span class="drag-handle" style="color:var(--text-muted);font-size:.8rem;">⠿</span>
+      <span class="set-num">${idx + 1}</span>
+      <div style="flex:1;min-width:0">
+        <div class="song-name">${esc(song.name)}</div>
+        ${song.artist && song.artist !== '—' ? `<div style="font-size:0.65rem;color:var(--text-muted);letter-spacing:0.05em">${esc(song.artist)}</div>` : ''}
+      </div>
+      <span class="song-duration">${song.duration || '0:00'}</span>
+      <div class="setlist-actions">
+        <button class="btn-sm btn-danger" onclick="removeFromSetlist(${idx})" title="Remover do setlist">✕</button>
+      </div>
+    `;
+    item.addEventListener('dragstart', e => onDragStart(e, song.id, 'setlist', idx));
+    item.addEventListener('dragover', e => onItemDragOver(e, item));
+    item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+    item.addEventListener('drop', e => onSetlistItemDrop(e, idx));
+    item.addEventListener('dragend', () => clearDragClasses());
+    zone.appendChild(item);
+  });
+
+  updateTimeBar(totalSecs);
+  persistSet();
+}
+
+// ─── TIME BAR ────────────────────────────────────────────────────────────────
+function updateTimeBar(totalSecs) {
+  document.getElementById('total-time').textContent = formatDuration(totalSecs);
+  document.getElementById('song-count-set').textContent = `${setlist.length} música${setlist.length !== 1 ? 's' : ''}`;
+  updateMobileTab(totalSecs);
+}
+
+// ─── SONG ACTIONS ────────────────────────────────────────────────────────────
+function addToSetlist(id) {
+  const song = songs.find(s => s.id === id);
+  if (!song) return;
+  if (setlist.find(s => s.id === id)) {
+    toast(`"${song.name}" já está no setlist!`);
+    return;
+  }
+  if (bonusList.find(s => s.id === id)) {
+    toast(`"${song.name}" já está nos bônus!`);
+    return;
+  }
+  pushUndo();
+  setlist.push({ ...song });
+  renderSetlist();
+  renderSongList(document.getElementById('filter-input').value.toLowerCase());
+  toast(`"${song.name}" → setlist`);
+}
+
+function addToBonus(id) {
+  const song = songs.find(s => s.id === id);
+  if (!song) return;
+  if (bonusList.find(s => s.id === id)) {
+    toast(`"${song.name}" já está nos bônus!`);
+    return;
+  }
+  if (setlist.find(s => s.id === id)) {
+    toast(`"${song.name}" já está no setlist!`);
+    return;
+  }
+  pushUndo();
+  bonusList.push({ ...song });
+  renderBonus();
+  renderSongList(document.getElementById('filter-input').value.toLowerCase());
+  toast(`"${song.name}" → bônus`);
+}
+
+function removeFromBonus(idx) {
+  pushUndo();
+  bonusList.splice(idx, 1);
+  renderBonus();
+  renderSongList(document.getElementById('filter-input').value.toLowerCase());
+}
+
+function renderBonus() {
+  const zone = document.getElementById('bonus-drop');
+  const hint = document.getElementById('bonus-hint');
+  hint.style.display = bonusList.length === 0 ? 'block' : 'none';
+  Array.from(zone.querySelectorAll('.setlist-item')).forEach(el => el.remove());
+
+  bonusList.forEach((song, idx) => {
+    const item = document.createElement('div');
+    item.className = 'setlist-item bonus-item';
+    item.draggable = true;
+    item.dataset.id = song.id;
+    item.dataset.setIdx = idx;
+    item.innerHTML = `
+      <span class="drag-handle" style="color:var(--text-muted);font-size:.8rem;">⠿</span>
+      <span class="set-num" style="color:var(--accent2)">${idx + 1}</span>
+      <div style="flex:1;min-width:0">
+        <div class="song-name">${esc(song.name)}</div>
+        ${song.artist && song.artist !== '—' ? `<div style="font-size:0.65rem;color:var(--text-muted)">${esc(song.artist)}</div>` : ''}
+      </div>
+      <span class="song-duration">${song.duration || '0:00'}</span>
+      <div class="setlist-actions">
+        <button class="btn-sm btn-danger" onclick="removeFromBonus(${idx})" title="Remover">✕</button>
+      </div>
+    `;
+    item.addEventListener('dragstart', e => onDragStart(e, song.id, 'bonus', idx));
+    item.addEventListener('dragover', e => onItemDragOver(e, item));
+    item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+    item.addEventListener('drop', e => onBonusItemDrop(e, idx));
+    item.addEventListener('dragend', () => clearDragClasses());
+    zone.appendChild(item);
+  });
+  persistSet();
+}
+
+function removeFromSetlist(idx) {
+  pushUndo();
+  setlist.splice(idx, 1);
+  renderSetlist();
+  renderSongList(document.getElementById('filter-input').value.toLowerCase());
+}
+
+async function removeArtist(artist) {
+  const same = x => (x.artist || '—') === artist;
+  const count = songs.filter(same).length;
+  const ok = await askConfirm({
+    title: `Excluir "${artist}"?`,
+    text: `Isso remove ${count} música${count !== 1 ? 's' : ''} dessa banda do repertório (e do set e do bônus, se estiverem lá). Dá para desfazer com ↶.`,
+    okLabel: 'Excluir',
+    danger: true
+  });
+  if (!ok) return;
+  pushUndo();
+  songs = songs.filter(x => !same(x));
+  setlist = setlist.filter(x => !same(x));
+  bonusList = bonusList.filter(x => !same(x));
+  saveSongs();
+  renderSongList(filterValue());
+  renderSetlist();
+  renderBonus();
+  toast(`"${artist}" removido (${count} música${count !== 1 ? 's' : ''})`);
+}
+
+function removeSong(id) {
+  const idx = songs.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  pushUndo();
+  const name = songs[idx].name;
+  songs.splice(idx, 1);
+  setlist = setlist.filter(x => x.id !== id);
+  bonusList = bonusList.filter(x => x.id !== id);
+  saveSongs();
+  renderSongList(filterValue());
+  renderSetlist();
+  renderBonus();
+  toast(`"${name}" removida`);
+}
+
+async function clearSetlist() {
+  if (setlist.length === 0 && bonusList.length === 0) { toast('O set já está vazio'); return; }
+  const ok = await askConfirm({
+    title: 'Limpar o set?',
+    text: `Vai tirar ${setlist.length} música${setlist.length !== 1 ? 's' : ''} do set e ${bonusList.length} do bônus. O repertório continua intacto e dá para desfazer com ↶. Se queria só copiar o set, use o botão 📱 Copiar.`,
+    okLabel: 'Limpar o set',
+    danger: true
+  });
+  if (!ok) return;
+  pushUndo();
+  setlist = [];
+  bonusList = [];
+  renderSetlist();
+  renderBonus();
+  renderSongList(filterValue());
+  toast('Set limpo! (↶ desfaz)');
+}
+
+// ─── DRAG & DROP ─────────────────────────────────────────────────────────────
+let dragId = null;
+let dragType = null;
+let dragSetIdx = null;
+
+function onDragStart(e, id, type, setIdx = null) {
+  dragId = id;
+  dragType = type;
+  dragSetIdx = setIdx;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', String(id)); // necessário para Firefox e drop zones
+  setTimeout(() => {
+    const el = e.target.closest('.song-item, .setlist-item');
+    if (el) el.classList.add('dragging');
+  }, 0);
+}
+
+function onItemDragOver(e, item) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  item.classList.add('drag-over');
+}
+
+function onDropZoneDragOver(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  e.dataTransfer.dropEffect = 'move';
+  document.getElementById('setlist-drop').classList.add('drag-over-zone');
+}
+
+function onDropZoneDragLeave(e) {
+  const zone = document.getElementById('setlist-drop');
+  // Só remove o highlight se saiu da zona de verdade (não apenas entrou num filho)
+  if (!zone.contains(e.relatedTarget)) {
+    zone.classList.remove('drag-over-zone');
+  }
+}
+
+function onDropToSetlist(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('setlist-drop').classList.remove('drag-over-zone');
+  if (dragType === 'song' && dragId !== null) {
+    addToSetlist(dragId);
+  }
+}
+
+function onDropToBonus(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  document.getElementById('bonus-drop').classList.remove('drag-over-zone');
+  if (dragType === 'song' && dragId !== null) {
+    addToBonus(dragId);
+  }
+}
+
+function onBonusItemDrop(e, targetIdx) {
+  e.preventDefault();
+  clearDragClasses();
+  if (dragType === 'song') {
+    addToBonus(dragId);
+  } else if (dragType === 'bonus') {
+    if (dragSetIdx !== null && dragSetIdx !== targetIdx) {
+      pushUndo();
+      const [moved] = bonusList.splice(dragSetIdx, 1);
+      const insertAt = dragSetIdx < targetIdx ? targetIdx - 1 : targetIdx;
+      bonusList.splice(insertAt, 0, moved);
+      renderBonus();
+    }
+  }
+}
+
+function onItemDrop(e, targetId, type) {
+  e.preventDefault();
+  clearDragClasses();
+
+  if (type === 'song' && dragType === 'song') {
+    // Reorder songs
+    const fromIdx = songs.findIndex(s => s.id === dragId);
+    const toIdx = songs.findIndex(s => s.id === targetId);
+    if (fromIdx !== -1 && toIdx !== -1 && fromIdx !== toIdx) {
+      pushUndo();
+      const [moved] = songs.splice(fromIdx, 1);
+      songs.splice(toIdx, 0, moved);
+      renderSongList(document.getElementById('filter-input').value.toLowerCase());
+    }
+  } else if (type === 'song' && dragType === 'song') {
+    addToSetlist(dragId);
+  }
+}
+
+function onSetlistItemDrop(e, targetIdx) {
+  e.preventDefault();
+  clearDragClasses();
+  if (dragType === 'song') {
+    // Vindo do repertório — sempre adiciona no final
+    addToSetlist(dragId);
+  } else if (dragType === 'setlist') {
+    // Reordenação dentro do setlist
+    if (dragSetIdx !== null && dragSetIdx !== targetIdx) {
+      pushUndo();
+      const [moved] = setlist.splice(dragSetIdx, 1);
+      const insertAt = dragSetIdx < targetIdx ? targetIdx - 1 : targetIdx;
+      setlist.splice(insertAt, 0, moved);
+      renderSetlist();
+    }
+  }
+}
+
+function clearDragClasses() {
+  document.querySelectorAll('.dragging, .drag-over').forEach(el => {
+    el.classList.remove('dragging', 'drag-over');
+  });
+  document.getElementById('setlist-drop').classList.remove('drag-over-zone');
+  document.getElementById('bonus-drop').classList.remove('drag-over-zone');
+}
+
+// ─── SHOW INFO ───────────────────────────────────────────────────────────────
+function maskDate(el) {
+  let v = el.value.replace(/\D/g, '').slice(0, 8);
+  if (v.length >= 5) v = v.slice(0,2) + '/' + v.slice(2,4) + '/' + v.slice(4);
+  else if (v.length >= 3) v = v.slice(0,2) + '/' + v.slice(2);
+  el.value = v;
+  saveShowInfo();
+}
+
+function saveShowInfo() {
+  localStorage.setItem('setlist-show-venue', document.getElementById('show-venue').value);
+  localStorage.setItem('setlist-show-date', document.getElementById('show-date').value);
+}
+
+function loadShowInfo() {
+  document.getElementById('show-venue').value = localStorage.getItem('setlist-show-venue') || '';
+  document.getElementById('show-date').value = localStorage.getItem('setlist-show-date') || '';
+}
+
+// ─── COPY FOR WHATSAPP ───────────────────────────────────────────────────────
+function copyWhatsApp() {
+  if (setlist.length === 0) { toast('Setlist vazio!'); return; }
+  const venue = document.getElementById('show-venue').value.trim();
+  const date = document.getElementById('show-date').value.trim();
+  let totalSecs = 0;
+  setlist.forEach(s => totalSecs += s.secs || 0);
+
+  let text = `🎸 *SETLIST*\n`;
+  if (venue || date) text += `📍 ${[venue, date].filter(Boolean).join(' · ')}\n`;
+  text += `${'—'.repeat(22)}\n\n`;
+  setlist.forEach((song, idx) => {
+    text += `${idx + 1}. ${song.name}  _(${song.duration || '0:00'})_\n`;
+  });
+  if (bonusList.length > 0) {
+    text += `\n⚡ *BÔNUS*\n`;
+    bonusList.forEach((song, idx) => {
+      text += `${idx + 1}. ${song.name}  _(${song.duration || '0:00'})_\n`;
+    });
+  }
+  text += `\n${'—'.repeat(22)}\n`;
+  text += `⏱ *${formatDuration(totalSecs)}* total · ${setlist.length} músicas`;
+
+  navigator.clipboard.writeText(text).then(() => {
+    toast('✓ Copiado! Cole direto no WhatsApp 📱');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('✓ Copiado! Cole direto no WhatsApp 📱');
+  });
+}
+
+// ─── EXPORT WORD ─────────────────────────────────────────────────────────────
+function exportWord() {
+  if (setlist.length === 0 && bonusList.length === 0) { toast('Setlist vazio!'); return; }
+  const venueRaw = document.getElementById('show-venue').value.trim();
+  const venue = venueRaw || 'Show';
+  const date = document.getElementById('show-date').value.trim();
+  let totalSecs = 0;
+  setlist.forEach(s => totalSecs += s.secs || 0);
+
+  let html = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+       xmlns:w="urn:schemas-microsoft-com:office:word"
+       xmlns="http://www.w3.org/TR/REC-html40">
+  <head><meta charset="utf-8">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; color: #111; }
+    h1 { font-size: 26px; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 2px; }
+    .sub { font-size: 13px; color: #666; margin-bottom: 18px; }
+    hr { border: none; border-top: 2px solid #222; margin: 10px 0 16px; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 5px 6px; font-size: 13px; border-bottom: 1px solid #eee; vertical-align: middle; }
+    td.num { width: 28px; color: #aaa; font-weight: bold; text-align: right; padding-right: 10px; }
+    td.dur { width: 50px; text-align: right; color: #555; font-family: monospace; font-size: 12px; }
+    td.artist { width: 150px; color: #888; font-size: 11px; }
+    .bonus-title { font-size: 13px; font-weight: bold; letter-spacing: 2px; margin: 22px 0 8px;
+                   color: #c04400; text-transform: uppercase; border-top: 1px dashed #ccc; padding-top: 14px; }
+    .total { font-size: 11px; color: #999; margin-top: 14px; }
+  </style></head>
+  <body>
+  <h1>Setlist</h1>
+  <div class="sub">${[venueRaw, date].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ')}</div>
+  <hr>
+  <table>`;
+
+  setlist.forEach((song, idx) => {
+    html += `<tr>
+      <td class="num">${idx + 1}.</td>
+      <td><strong>${esc(song.name)}</strong></td>
+      <td class="artist">${song.artist && song.artist !== '—' ? esc(song.artist) : ''}</td>
+      <td class="dur">${song.duration || '0:00'}</td>
+    </tr>`;
+  });
+
+  html += `</table>
+  <div class="total">Total: ${formatDuration(totalSecs)} &nbsp;·&nbsp; ${setlist.length} músicas</div>`;
+
+  if (bonusList.length > 0) {
+    html += `<div class="bonus-title">⚡ Bônus</div><table>`;
+    bonusList.forEach((song, idx) => {
+      html += `<tr>
+        <td class="num">${idx + 1}.</td>
+        <td><strong>${esc(song.name)}</strong></td>
+        <td class="artist">${song.artist && song.artist !== '—' ? esc(song.artist) : ''}</td>
+        <td class="dur">${song.duration || '0:00'}</td>
+      </tr>`;
+    });
+    html += `</table>`;
+  }
+
+  html += `</body></html>`;
+
+  const blob = new Blob(['\ufeff' + html], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `setlist-${venue.replace(/\s+/g, '-')}.doc`;
+  a.click();
+  toast('Word gerado!');
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ─── DESFAZER / REFAZER ──────────────────────────────────────────────────────
+const HISTORY_LIMIT = 80;
+let undoStack = [];
+let redoStack = [];
+
+function snapshot() {
+  return JSON.stringify({
+    songs, setlist, bonusList, nextId,
+    venue: document.getElementById('show-venue').value,
+    date: document.getElementById('show-date').value
+  });
+}
+
+function updateHistoryButtons() {
+  document.getElementById('btn-undo').disabled = undoStack.length === 0;
+  document.getElementById('btn-redo').disabled = redoStack.length === 0;
+}
+
+// Chamar ANTES de qualquer mudança no repertório/set/bônus
+function pushUndo() {
+  undoStack.push(snapshot());
+  if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+  redoStack = [];
+  updateHistoryButtons();
+}
+
+function restoreSnapshot(json) {
+  const st = JSON.parse(json);
+  songs = st.songs;
+  setlist = st.setlist;
+  bonusList = st.bonusList;
+  nextId = Math.max(nextId, st.nextId || 1);
+  document.getElementById('show-venue').value = st.venue || '';
+  document.getElementById('show-date').value = st.date || '';
+  saveSongs(); saveShowInfo();
+  renderSongList(filterValue());
+  renderSetlist();
+  renderBonus();
+}
+
+function undo() {
+  if (!undoStack.length) { toast('Nada para desfazer'); return; }
+  redoStack.push(snapshot());
+  restoreSnapshot(undoStack.pop());
+  updateHistoryButtons();
+  toast('↶ Ação desfeita');
+}
+
+function redo() {
+  if (!redoStack.length) { toast('Nada para refazer'); return; }
+  undoStack.push(snapshot());
+  restoreSnapshot(redoStack.pop());
+  updateHistoryButtons();
+  toast('↷ Ação refeita');
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && _confirmResolve) { _confirmResolve(false); return; }
+  if (e.key === 'Escape' && document.getElementById('sets-modal').classList.contains('open')) { closeSetsModal(); return; }
+  if (!(e.ctrlKey || e.metaKey)) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; // deixa o desfazer nativo da digitação
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+});
+
+// ─── CONFIRMAÇÃO (modal próprio, funciona em qualquer navegador) ─────────────
+let _confirmResolve = null;
+
+function askConfirm({ title, text, okLabel = 'Confirmar', danger = false }) {
+  if (_confirmResolve) _confirmResolve(false);
+  return new Promise(resolve => {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-text').textContent = text;
+    const ok = document.getElementById('confirm-ok');
+    ok.textContent = okLabel;
+    ok.classList.toggle('danger', danger);
+    const modal = document.getElementById('confirm-modal');
+    modal.classList.add('open');
+    document.getElementById('confirm-cancel').focus();
+    _confirmResolve = v => {
+      modal.classList.remove('open');
+      _confirmResolve = null;
+      resolve(v);
+    };
+  });
+}
+
+document.getElementById('confirm-ok').addEventListener('click', () => _confirmResolve && _confirmResolve(true));
+document.getElementById('confirm-cancel').addEventListener('click', () => _confirmResolve && _confirmResolve(false));
+document.getElementById('confirm-modal').addEventListener('click', e => {
+  if (e.target.id === 'confirm-modal' && _confirmResolve) _confirmResolve(false);
+});
+
+// ─── SALVAR SET E BÔNUS ──────────────────────────────────────────────────────
+const SET_KEY = 'setlist-manager-set-v1';
+
+function persistSet() {
+  try {
+    localStorage.setItem(SET_KEY, JSON.stringify({
+      set: setlist.map(x => x.id),
+      bonus: bonusList.map(x => x.id)
+    }));
+  } catch (e) {}
+}
+
+function loadSet() {
+  try {
+    const raw = localStorage.getItem(SET_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    const byId = new Map(songs.map(x => [x.id, x]));
+    const pick = ids => (ids || []).map(id => byId.get(id)).filter(Boolean).map(x => ({ ...x }));
+    setlist = pick(d.set);
+    bonusList = pick(d.bonus).filter(x => !setlist.some(y => y.id === x.id));
+  } catch (e) {}
+}
+
+// Remove "músicas" criadas por importações erradas antigas (pedaços de código HTML do Word)
+function cleanJunkSongs() {
+  const isJunk = x => (!x.artist || x.artist === '—') && (
+    !String(x.name || '').trim() ||
+    /[<>{}\;="]/.test(x.name) ||
+    /^(microsoft|xmlns|urn:|html\d|charset)/i.test(x.name)
+  );
+  const junk = songs.filter(isJunk);
+  if (!junk.length) return 0;
+  pushUndo();
+  const ids = new Set(junk.map(x => x.id));
+  songs = songs.filter(x => !ids.has(x.id));
+  setlist = setlist.filter(x => !ids.has(x.id));
+  bonusList = bonusList.filter(x => !ids.has(x.id));
+  saveSongs();
+  return junk.length;
+}
+
+
+// ─── ABAS DO CELULAR ─────────────────────────────────────────────────────────
+function showPanel(which) {
+  document.body.classList.toggle('show-set', which === 'set');
+  document.getElementById('tab-rep').classList.toggle('active', which !== 'set');
+  document.getElementById('tab-set').classList.toggle('active', which === 'set');
+  window.scrollTo(0, 0);
+}
+
+function updateMobileTab(totalSecs) {
+  const el = document.getElementById('tab-set-label');
+  if (el) el.textContent = `🎸 Set · ${setlist.length} · ${formatDuration(totalSecs || 0)}`;
+}
+
+// ─── SETS SALVOS ─────────────────────────────────────────────────────────────
+const SAVED_KEY = 'setlist-manager-saved-sets-v1';
+let savedSets = [];
+
+function loadSavedSets() {
+  try {
+    const raw = localStorage.getItem(SAVED_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    savedSets = Array.isArray(arr) ? arr.filter(x => x && typeof x.name === 'string' && Array.isArray(x.set)) : [];
+  } catch (e) { savedSets = []; }
+}
+
+function persistSavedSets() {
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(savedSets)); } catch (e) {}
+}
+
+const slimSong = s => ({ name: s.name, artist: s.artist && s.artist !== '—' ? s.artist : '', duration: s.duration || '0:00' });
+
+function defaultSetName() {
+  const v = document.getElementById('show-venue').value.trim();
+  const d = document.getElementById('show-date').value.trim();
+  return [v, d].filter(Boolean).join(' ') || 'Set sem nome';
+}
+
+function openSetsModal() {
+  document.getElementById('sets-name').value = defaultSetName();
+  renderSavedSets();
+  document.getElementById('sets-modal').classList.add('open');
+}
+
+function closeSetsModal() {
+  document.getElementById('sets-modal').classList.remove('open');
+}
+
+document.getElementById('sets-modal').addEventListener('click', e => {
+  if (e.target.id === 'sets-modal') closeSetsModal();
+});
+document.getElementById('sets-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') saveCurrentSet();
+});
+
+function renderSavedSets() {
+  const box = document.getElementById('sets-list');
+  if (!savedSets.length) {
+    box.innerHTML = '<div class="sets-empty">Nenhum set salvo ainda.<br>Monte um set, dê um nome e clique em "Salvar set atual".</div>';
+    return;
+  }
+  const list = savedSets.slice().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  box.innerHTML = list.map(x => {
+    const secs = (x.set || []).reduce((t, m) => t + parseSeconds(m.duration), 0);
+    const when = x.savedAt ? new Date(x.savedAt).toLocaleDateString('pt-BR') : '';
+    const bonus = (x.bonus || []).length;
+    return `<div class="saved-set">
+      <div class="saved-set-info">
+        <div class="saved-set-name">${esc(x.name)}</div>
+        <div class="saved-set-meta">${x.set.length} músicas${bonus ? ' + ' + bonus + ' bônus' : ''} · ${formatDuration(secs)}${when ? ' · salvo em ' + when : ''}</div>
+      </div>
+      <button class="btn-sm" onclick="openSavedSet(${x.id})">Abrir</button>
+      <button class="btn-sm btn-danger" onclick="deleteSavedSet(${x.id})" title="Excluir">✕</button>
+    </div>`;
+  }).join('');
+}
+
+async function saveCurrentSet() {
+  if (!setlist.length && !bonusList.length) { toast('Monte o set antes de salvar'); return; }
+  const name = document.getElementById('sets-name').value.trim() || defaultSetName();
+  const existing = savedSets.find(x => norm(x.name) === norm(name));
+  if (existing) {
+    const ok = await askConfirm({
+      title: 'Substituir set salvo?',
+      text: `Já existe um set salvo chamado "${existing.name}". Ele será substituído pelo set atual.`,
+      okLabel: 'Substituir'
+    });
+    if (!ok) return;
+  }
+  const entry = {
+    id: existing ? existing.id : Date.now(),
+    name,
+    savedAt: Date.now(),
+    venue: document.getElementById('show-venue').value.trim(),
+    date: document.getElementById('show-date').value.trim(),
+    set: setlist.map(slimSong),
+    bonus: bonusList.map(slimSong)
+  };
+  if (existing) savedSets[savedSets.indexOf(existing)] = entry; else savedSets.push(entry);
+  persistSavedSets();
+  renderSavedSets();
+  toast(`💾 Set "${name}" salvo`);
+}
+
+async function openSavedSet(id) {
+  const x = savedSets.find(s => s.id === id);
+  if (!x) return;
+  const ok = await loadSetItems({ venue: x.venue || '', date: x.date || '', set: x.set, bonus: x.bonus || [], exact: true }, '');
+  if (ok) closeSetsModal();
+}
+
+async function deleteSavedSet(id) {
+  const x = savedSets.find(s => s.id === id);
+  if (!x) return;
+  const ok = await askConfirm({
+    title: 'Excluir set salvo?',
+    text: `O set salvo "${x.name}" será apagado. Isso não afeta o repertório nem o set que está na tela.`,
+    okLabel: 'Excluir', danger: true
+  });
+  if (!ok) return;
+  savedSets = savedSets.filter(s => s.id !== id);
+  persistSavedSets();
+  renderSavedSets();
+  toast('Set salvo excluído');
+}
+
+// ─── BACKUP (baixar / importar) ──────────────────────────────────────────────
+function exportBackup() {
+  const data = {
+    app: 'setlist-manager',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    songs: songs.map(s => ({ id: s.id, name: s.name, artist: s.artist || '', duration: s.duration || '0:00' })),
+    set: setlist.map(x => x.id),
+    bonus: bonusList.map(x => x.id),
+    venue: document.getElementById('show-venue').value,
+    date: document.getElementById('show-date').value,
+    savedSets
+  };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `backup-setlist-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  toast(`⬇ Backup baixado: ${songs.length} músicas, ${savedSets.length} sets salvos`);
+}
+
+function triggerImportBackup() {
+  document.getElementById('backup-file').click();
+}
+
+async function handleBackupFile(e) {
+  const input = e.target;
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  let d;
+  try { d = JSON.parse(await file.text()); }
+  catch (err) { toast('Esse arquivo não é um backup do Setlist Manager'); return; }
+  if (!d || d.app !== 'setlist-manager' || !Array.isArray(d.songs)) {
+    toast('Esse arquivo não é um backup do Setlist Manager');
+    return;
+  }
+
+  // limpa e confere as músicas do backup
+  const seen = new Set();
+  let maxId = 0;
+  d.songs.forEach(x => { const n = parseInt(x && x.id, 10); if (n > maxId) maxId = n; });
+  const newSongs = [];
+  for (const x of d.songs) {
+    if (!x || typeof x.name !== 'string' || !x.name.trim()) continue;
+    let id = parseInt(x.id, 10);
+    if (!(id > 0) || seen.has(id)) id = ++maxId;
+    seen.add(id);
+    const dur = formatDuration(parseSeconds(String(x.duration || '0:00')));
+    newSongs.push({ id, name: x.name.trim(), artist: String(x.artist || '').trim() || '—', duration: dur, secs: parseSeconds(dur) });
+  }
+  if (!newSongs.length) { toast('O backup não tem nenhuma música'); return; }
+  const byId = new Map(newSongs.map(x => [x.id, x]));
+  const pick = ids => (Array.isArray(ids) ? ids : []).map(id => byId.get(id)).filter(Boolean).map(x => ({ ...x }));
+  const newSet = pick(d.set);
+  const newBonus = pick(d.bonus).filter(x => !newSet.some(y => y.id === x.id));
+  const incoming = (Array.isArray(d.savedSets) ? d.savedSets : [])
+    .filter(x => x && typeof x.name === 'string' && Array.isArray(x.set))
+    .map((x, i) => ({
+      id: Date.now() + i, name: x.name, savedAt: x.savedAt || Date.now(),
+      venue: String(x.venue || ''), date: String(x.date || ''),
+      set: x.set.filter(m => m && typeof m.name === 'string').map(m => ({ name: m.name, artist: String(m.artist || ''), duration: String(m.duration || '0:00') })),
+      bonus: (Array.isArray(x.bonus) ? x.bonus : []).filter(m => m && typeof m.name === 'string').map(m => ({ name: m.name, artist: String(m.artist || ''), duration: String(m.duration || '0:00') }))
+    }));
+
+  const when = d.exportedAt ? new Date(d.exportedAt).toLocaleDateString('pt-BR') : '';
+  const ok = await askConfirm({
+    title: 'Restaurar este backup?',
+    text: `Backup${when ? ' de ' + when : ''}: ${newSongs.length} músicas, set com ${newSet.length} + ${newBonus.length} bônus e ${incoming.length} sets salvos. ` +
+          `O repertório e o set atuais serão substituídos (dá para voltar com ↶ Desfazer). ` +
+          `Os sets salvos do backup são somados aos que você já tem; se o nome for igual, vale o do backup.`,
+    okLabel: 'Restaurar'
+  });
+  if (!ok) return;
+
+  pushUndo();
+  songs = newSongs;
+  nextId = Math.max(...newSongs.map(x => x.id), 0) + 1;
+  setlist = newSet;
+  bonusList = newBonus;
+  document.getElementById('show-venue').value = String(d.venue || '');
+  document.getElementById('show-date').value = String(d.date || '');
+  const names = new Set(incoming.map(x => norm(x.name)));
+  savedSets = savedSets.filter(x => !names.has(norm(x.name))).concat(incoming);
+  saveSongs(); saveShowInfo(); persistSavedSets();
+  renderSongList(filterValue()); renderSetlist(); renderBonus();
+  toast(`✓ Backup restaurado: ${newSongs.length} músicas`);
+}
+
+// ─── BIND DROP ZONES ─────────────────────────────────────────────────────────
+const dropZone = document.getElementById('setlist-drop');
+dropZone.addEventListener('dragover',  onDropZoneDragOver);
+dropZone.addEventListener('dragleave', onDropZoneDragLeave);
+dropZone.addEventListener('drop',      onDropToSetlist);
+
+const bonusZone = document.getElementById('bonus-drop');
+bonusZone.addEventListener('dragover', e => {
+  e.preventDefault(); e.stopPropagation();
+  bonusZone.classList.add('drag-over-zone');
+});
+bonusZone.addEventListener('dragleave', e => {
+  if (!bonusZone.contains(e.relatedTarget)) bonusZone.classList.remove('drag-over-zone');
+});
+bonusZone.addEventListener('drop', onDropToBonus);
+
+// ─── SAVE / LOAD (localStorage) ──────────────────────────────────────────────
+const STORAGE_KEY = 'setlist-manager-songs-v1';
+
+function saveSongs() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
+  } catch(e) {}
+}
+
+function loadSongs() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved)) {
+        songs = saved.map(s => ({
+          ...s,
+          secs: parseSeconds(s.duration)
+        }));
+        nextId = Math.max(...songs.map(s => s.id), 0) + 1;
+        return true;
+      }
+    }
+  } catch(e) {}
+  return false;
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+const hadSaved = loadSongs();
+
+if (!hadSaved) {
+  const sampleSongs = [
+    { artist: 'Raimundos', name: 'Aquela', duration: '3:14' },
+    { artist: 'Raimundos', name: 'Mulher de Fases', duration: '3:33' },
+    { artist: 'CPM 22', name: 'Tarde de Outubro', duration: '3:48' },
+    { artist: 'Green Day', name: 'American Idiot', duration: '2:54' },
+    { artist: 'Ramones', name: 'Blitzkrieg Bop', duration: '2:14' },
+  ];
+  sampleSongs.forEach(s => {
+    songs.push({ id: nextId++, name: s.name, artist: s.artist, duration: s.duration, secs: parseSeconds(s.duration) });
+  });
+  saveSongs();
+}
+
+loadSet();
+loadShowInfo();
+loadSavedSets();
+const removedJunk = cleanJunkSongs();
+
+renderSongList();
+renderSetlist();
+renderBonus();
+updateHistoryButtons();
+if (removedJunk) toast(`🧹 ${removedJunk} itens de importação errada removidos (↶ desfaz)`);
+
+</script>
+</body>
+</html>
