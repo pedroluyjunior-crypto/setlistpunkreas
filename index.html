@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Setlist Manager</title>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0a0a0a;
@@ -734,6 +734,92 @@
     font-weight: 500;
   }
 
+
+  /* ===== LEGIBILIDADE (v3) ===== */
+  :root {
+    --text-muted: #b0b0b0;
+    --border: #353535;
+    --surface: #151515;
+    --surface2: #202020;
+    --text: #f5f5f5;
+    --ui: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    --mono: 'DM Mono', ui-monospace, Consolas, monospace;
+  }
+  body { font-family: var(--ui); font-size: 16px; line-height: 1.45; }
+  body::before { display: none; }
+  header { padding: 0.8rem 1.5rem; align-items: center; border-bottom-color: var(--border); }
+  .logo { font-size: 2.3rem; display: flex; align-items: baseline; gap: 0.9rem; text-shadow: 2px 2px 0 #3a4400; }
+  .logo span { font-family: var(--ui); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em; margin: 0; display: inline; color: var(--text-muted); text-shadow: none; }
+  .main { height: calc(100vh - 72px); }
+  @media (min-width: 821px) {
+    body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    .main { flex: 1; min-height: 0; height: auto; }
+  }
+  .panel { padding: 1.3rem 1.5rem; }
+  .panel-title { font-family: var(--ui); font-size: 0.95rem; font-weight: 700; letter-spacing: 0.1em; color: var(--text); }
+  .counter { font-size: 1.7rem; }
+  #panel-set .panel-header { flex-direction: column; align-items: flex-start; gap: 0.7rem; }
+  #panel-set .panel-actions { justify-content: flex-start; }
+  input[type="text"], .show-input, .filter-input, textarea.paste-input, textarea {
+    font-family: var(--ui); font-size: 1rem; padding: 0.65rem 0.85rem;
+  }
+  ::placeholder { color: #8d8d8d; opacity: 1; }
+  .btn { font-family: var(--ui); font-size: 0.9rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.65rem 1.1rem; }
+  .btn-sm { font-family: var(--ui); font-size: 0.88rem; font-weight: 500; padding: 0.45rem 0.8rem; color: #d0d0d0; border-color: #444; }
+  .import-tab { font-family: var(--ui); font-size: 0.88rem; padding: 0.45rem 0.9rem; }
+  .file-drop-label { font-size: 0.88rem; }
+  .file-drop-label strong { font-size: 1rem; }
+  .song-item, .setlist-item { padding: 0.65rem 0.9rem; }
+  .song-name { font-size: 1.02rem; font-weight: 500; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.3; }
+  .song-sub { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.1rem; }
+  .song-num { font-family: var(--mono); font-size: 0.9rem; width: 1.8rem; }
+  .set-num { font-family: var(--mono); font-size: 1.05rem; font-weight: 500; width: 2rem; }
+  .song-duration { font-family: var(--mono); font-size: 1rem; font-weight: 500; letter-spacing: 0; }
+  .dur-edit-input { font-family: var(--mono); font-size: 1rem; width: 72px; letter-spacing: 0; }
+  .tag-in { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; padding: 0.15rem 0.5rem; border-radius: 3px; border: 1px solid currentColor; white-space: nowrap; }
+  .tag-set { color: var(--accent); }
+  .tag-bns { color: var(--accent2); }
+  .drag-handle { font-size: 0.95rem; }
+  .song-actions { opacity: 1; }
+  .song-actions .btn-sm:not(.btn-danger) { color: var(--accent); border-color: var(--accent); font-weight: 700; min-width: 2.3rem; }
+  .band-header { padding: 0.6rem 0.7rem; }
+  .band-name { font-family: var(--ui); font-size: 1rem; font-weight: 700; letter-spacing: 0.05em; }
+  .band-toggle { font-size: 0.8rem; }
+  .band-count { font-size: 0.8rem; padding: 0.1rem 0.6rem; color: #d0d0d0; }
+  .btn-del-band { font-size: 0.9rem; }
+  .time-big { font-size: 3.2rem; }
+  .time-label { font-size: 0.82rem; letter-spacing: 0.06em; }
+  .time-meta { font-size: 0.95rem; }
+  .drop-hint { font-size: 0.9rem; letter-spacing: 0.02em; }
+  .bonus-title { font-family: var(--ui); font-size: 0.9rem; font-weight: 700; letter-spacing: 0.1em; }
+  .bonus-sub { font-size: 0.82rem; }
+  .modal-title { font-family: var(--ui); font-size: 1.15rem; font-weight: 700; letter-spacing: 0; }
+  .modal-text { font-size: 0.92rem; line-height: 1.55; color: #c8c8c8; }
+  .saved-set-name { font-size: 1rem; }
+  .saved-set-meta { font-size: 0.8rem; }
+  .sets-empty { font-size: 0.92rem; }
+  .toast { font-family: var(--ui); font-size: 0.95rem; font-weight: 500; }
+  .mobile-tabs button { font-family: var(--ui); font-size: 0.85rem; letter-spacing: 0.04em; }
+
+  /* TELA DE SENHA */
+  #lock-screen { display: none; position: fixed; inset: 0; z-index: 20000; background: var(--bg); align-items: center; justify-content: center; padding: 1.2rem; }
+  body.locked #lock-screen { display: flex; }
+  body.locked > *:not(#lock-screen):not(script):not(style) { display: none !important; }
+  .lock-box { width: 100%; max-width: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1.8rem 1.5rem 1.5rem; text-align: center; }
+  .lock-logo { font-family: 'Bebas Neue', sans-serif; font-size: 2.6rem; color: var(--accent); line-height: 1; text-shadow: 2px 2px 0 #3a4400; margin-bottom: 0.3rem; }
+  .lock-sub { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 1.2rem; }
+  .lock-box input[type="password"] {
+    width: 100%; background: var(--bg); border: 1px solid #444; color: var(--text); border-radius: 4px;
+    font-family: var(--mono); font-size: 1.5rem; letter-spacing: 0.4em; text-align: center; padding: 0.7rem; outline: none;
+  }
+  .lock-box input[type="password"]:focus { border-color: var(--accent); }
+  .lock-remember { display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-size: 0.88rem; color: var(--text-muted); margin: 0.9rem 0; cursor: pointer; }
+  .lock-remember input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .lock-box .btn { width: 100%; font-size: 1rem; }
+  .lock-err { min-height: 1.3rem; margin-top: 0.7rem; font-size: 0.9rem; color: var(--accent2); }
+  .lock-box.shake { animation: lockshake 0.35s; }
+  @keyframes lockshake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+
   /* HEADER ACTIONS (backup) */
   .header-actions { margin-left: auto; display: flex; gap: 0.5rem; flex-wrap: wrap; align-self: center; }
 
@@ -761,8 +847,11 @@
 
   @media (max-width: 820px) {
     header { padding: 1rem 1rem 0.8rem; gap: 0.8rem; flex-wrap: wrap; }
-    .logo { font-size: 1.8rem; }
-    .logo span { font-size: 0.7rem; margin-bottom: 0.1rem; }
+    .logo { font-size: 1.9rem; flex-wrap: wrap; gap: 0.2rem 0.7rem; }
+    .logo span { font-size: 0.72rem; }
+    header { padding: 0.8rem 1rem; }
+    .main { height: auto; }
+    .lock-box input[type="password"] { font-size: 1.5rem; }
     .actions-sep { display: none; }
     .sets-save-row { flex-direction: column; }
     .header-actions { margin-left: 0; width: 100%; }
@@ -793,16 +882,28 @@
   }
 </style>
 </head>
-<body>
+<body class="locked">
+
+<div id="lock-screen">
+  <form class="lock-box" id="lock-box" onsubmit="return tryUnlock(event)">
+    <div class="lock-logo">SETLIST MANAGER</div>
+    <div class="lock-sub">🔒 Digite a senha para entrar</div>
+    <input type="password" id="lock-pin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••" />
+    <label class="lock-remember"><input type="checkbox" id="lock-remember" checked /> Manter neste aparelho</label>
+    <button class="btn" type="submit">Entrar</button>
+    <div class="lock-err" id="lock-err"></div>
+  </form>
+</div>
 
 <header>
   <div class="logo">
     <span>↯ BAND TOOL</span>
-    SETLIST<br>MANAGER
+    SETLIST MANAGER
   </div>
   <div class="header-actions">
     <button class="btn-sm" onclick="exportBackup()" title="Baixa um arquivo com todo o repertório, o set e os sets salvos">⬇ Backup</button>
     <button class="btn-sm" onclick="triggerImportBackup()" title="Restaura um backup baixado antes">⬆ Importar backup</button>
+    <button class="btn-sm" onclick="lockApp()" title="Bloqueia o app e pede a senha de novo">🔒 Bloquear</button>
     <input type="file" id="backup-file" accept=".json,application/json" style="display:none" onchange="handleBackupFile(event)" />
   </div>
 </header>
@@ -1600,7 +1701,7 @@ function renderSongList(filter = '') {
               title="Clique para editar duração"
               onclick="editDuration(event, ${song.id})">${song.duration || '0:00'}</span>
         <div class="song-actions">
-          ${inSet ? '<span style="font-size:0.65rem;color:var(--accent);letter-spacing:0.05em">SET</span>' : inBonus ? '<span style="font-size:0.65rem;color:var(--accent2);letter-spacing:0.05em">BNS</span>' : `<button class="btn-sm" onclick="addToSetlist(${song.id})" title="Adicionar ao setlist">+</button>`}
+          ${inSet ? '<span class="tag-in tag-set">NO SET</span>' : inBonus ? '<span class="tag-in tag-bns">BÔNUS</span>' : `<button class="btn-sm" onclick="addToSetlist(${song.id})" title="Adicionar ao setlist">+</button>`}
           <button class="btn-sm btn-danger" onclick="removeSong(${song.id})" title="Remover">✕</button>
         </div>
       `;
@@ -1641,7 +1742,7 @@ function renderSetlist() {
       <span class="set-num">${idx + 1}</span>
       <div style="flex:1;min-width:0">
         <div class="song-name">${esc(song.name)}</div>
-        ${song.artist && song.artist !== '—' ? `<div style="font-size:0.65rem;color:var(--text-muted);letter-spacing:0.05em">${esc(song.artist)}</div>` : ''}
+        ${song.artist && song.artist !== '—' ? `<div class="song-sub">${esc(song.artist)}</div>` : ''}
       </div>
       <span class="song-duration">${song.duration || '0:00'}</span>
       <div class="setlist-actions">
@@ -1728,7 +1829,7 @@ function renderBonus() {
       <span class="set-num" style="color:var(--accent2)">${idx + 1}</span>
       <div style="flex:1;min-width:0">
         <div class="song-name">${esc(song.name)}</div>
-        ${song.artist && song.artist !== '—' ? `<div style="font-size:0.65rem;color:var(--text-muted)">${esc(song.artist)}</div>` : ''}
+        ${song.artist && song.artist !== '—' ? `<div class="song-sub">${esc(song.artist)}</div>` : ''}
       </div>
       <span class="song-duration">${song.duration || '0:00'}</span>
       <div class="setlist-actions">
@@ -2413,6 +2514,108 @@ async function handleBackupFile(e) {
   renderSongList(filterValue()); renderSetlist(); renderBonus();
   toast(`✓ Backup restaurado: ${newSongs.length} músicas`);
 }
+
+// ─── SENHA DE ACESSO ─────────────────────────────────────────────────────────
+// Trava simples da tela. A senha não fica escrita no arquivo (só o hash dela),
+// mas o código do app continua visível para quem abrir o endereço.
+const PIN_HASH = '879c6db2e3a13e13d791289f5ccb6f1be7828fe967911e1f9c8260397a0f39c1';
+const AUTH_KEY = 'setlist-manager-auth-v1';
+let lockFails = 0, lockUntil = 0;
+
+function sha256Fallback(str) {
+  const enc = new TextEncoder().encode(str);
+  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const l = enc.length, padLen = (((l + 9 + 63) >> 6) << 6);
+  const m = new Uint8Array(padLen);
+  m.set(enc); m[l] = 0x80;
+  const dv = new DataView(m.buffer);
+  dv.setUint32(padLen - 8, Math.floor(l * 8 / 0x100000000));
+  dv.setUint32(padLen - 4, (l * 8) >>> 0);
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  const w = new Uint32Array(64);
+  for (let i = 0; i < padLen; i += 64) {
+    for (let t = 0; t < 16; t++) w[t] = dv.getUint32(i + t * 4);
+    for (let t = 16; t < 64; t++) {
+      const s0 = rotr(w[t-15],7) ^ rotr(w[t-15],18) ^ (w[t-15] >>> 3);
+      const s1 = rotr(w[t-2],17) ^ rotr(w[t-2],19) ^ (w[t-2] >>> 10);
+      w[t] = (w[t-16] + s0 + w[t-7] + s1) >>> 0;
+    }
+    let [a,b,c,d,e,f,g,h] = H;
+    for (let t = 0; t < 64; t++) {
+      const S1 = rotr(e,6) ^ rotr(e,11) ^ rotr(e,25);
+      const ch = (e & f) ^ (~e & g);
+      const t1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
+      const S0 = rotr(a,2) ^ rotr(a,13) ^ rotr(a,22);
+      const mj = (a & b) ^ (a & c) ^ (b & c);
+      const t2 = (S0 + mj) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H = [(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+  }
+  return H.map(x => x.toString(16).padStart(8, '0')).join('');
+}
+
+async function hashPin(pin) {
+  const text = 'punkreas|' + pin;
+  try {
+    if (window.crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (e) {}
+  return sha256Fallback(text);
+}
+
+function isAuthed() {
+  try {
+    return localStorage.getItem(AUTH_KEY) === PIN_HASH || sessionStorage.getItem(AUTH_KEY) === PIN_HASH;
+  } catch (e) { return false; }
+}
+
+function unlockApp() {
+  document.body.classList.remove('locked');
+}
+
+function lockApp() {
+  try { localStorage.removeItem(AUTH_KEY); sessionStorage.removeItem(AUTH_KEY); } catch (e) {}
+  document.getElementById('lock-pin').value = '';
+  document.getElementById('lock-err').textContent = '';
+  document.body.classList.add('locked');
+  setTimeout(() => document.getElementById('lock-pin').focus(), 50);
+}
+
+async function tryUnlock(e) {
+  e.preventDefault();
+  const err = document.getElementById('lock-err');
+  const now = Date.now();
+  if (now < lockUntil) {
+    err.textContent = `Muitas tentativas. Espere ${Math.ceil((lockUntil - now) / 1000)}s.`;
+    return false;
+  }
+  const pin = document.getElementById('lock-pin').value.trim();
+  if (await hashPin(pin) === PIN_HASH) {
+    try {
+      const store = document.getElementById('lock-remember').checked ? localStorage : sessionStorage;
+      store.setItem(AUTH_KEY, PIN_HASH);
+    } catch (e2) {}
+    lockFails = 0;
+    document.getElementById('lock-pin').value = '';
+    err.textContent = '';
+    unlockApp();
+  } else {
+    lockFails++;
+    err.textContent = 'Senha incorreta.';
+    if (lockFails >= 5) { lockUntil = Date.now() + 30000; lockFails = 0; err.textContent = 'Muitas tentativas. Espere 30s.'; }
+    const box = document.getElementById('lock-box');
+    box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+    document.getElementById('lock-pin').select();
+  }
+  return false;
+}
+
+if (isAuthed()) unlockApp();
+else setTimeout(() => document.getElementById('lock-pin').focus(), 50);
 
 // ─── BIND DROP ZONES ─────────────────────────────────────────────────────────
 const dropZone = document.getElementById('setlist-drop');
